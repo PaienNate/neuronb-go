@@ -1,0 +1,27 @@
+{
+  "host": {
+    "name": "Listen Host",
+    "name_zh": "监听地址",
+    "description": "Local network interface address for incoming rule-engine TCP connections.",
+    "description_zh": "规则引擎客户端接入使用的本地监听 IP 地址。",
+    "attribute": "required",
+    "type": "string",
+    "default": "0.0.0.0",
+    "valid": {
+      "length": 255
+    }
+  },
+  "port": {
+    "name": "Listen Port",
+    "name_zh": "监听端口",
+    "description": "Local TCP port accepting newline-delimited JSON stream connections.",
+    "description_zh": "接收换行分隔 JSON 数据流连接的本地 TCP 端口。",
+    "attribute": "required",
+    "type": "int",
+    "default": 7081,
+    "valid": {
+      "min": 1024,
+      "max": 65535
+    }
+  }
+}

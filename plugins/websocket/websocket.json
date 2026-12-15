@@ -1,0 +1,232 @@
+{
+	"mode": {
+		"name": "Connection Mode",
+		"name_zh": "连接模式",
+		"description": "Client mode actively pushes telemetry to a remote ws:// or wss:// server. Server mode listens locally for SCADA/Web clients to connect.",
+		"description_zh": "Client 模式主动向远端 ws:// 或 wss:// 服务器推送数据；Server 模式在本地监听端口供上位机或大屏主动接入。",
+		"attribute": "required",
+		"type": "map",
+		"default": 0,
+		"valid": {
+			"map": [
+				{
+					"key": "Client",
+					"value": 0
+				},
+				{
+					"key": "Server",
+					"value": 1
+				}
+			]
+		}
+	},
+	"format": {
+		"name": "Upload Format",
+		"name_zh": "上报数据格式",
+		"description": "JSON format of the reported data.",
+		"description_zh": "上报数据的 JSON 格式，与 MQTT 北向数据格式保持一致。",
+		"attribute": "required",
+		"type": "map",
+		"default": 0,
+		"valid": {
+			"map": [
+				{
+					"key": "values-format",
+					"value": 0
+				},
+				{
+					"key": "tags-format",
+					"value": 1
+				},
+				{
+					"key": "ECP-format",
+					"value": 2
+				},
+				{
+					"key": "Custom",
+					"value": 3
+				}
+			]
+		}
+	},
+	"schema": {
+		"name": "Schema",
+		"name_zh": "数据模式",
+		"attribute": "optional",
+		"type": "string",
+		"condition": {
+			"field": "format",
+			"value": 3
+		},
+		"valid": {
+			"length": 81960
+		}
+	},
+	"upload_err": {
+		"name": "Upload Tag Error Code",
+		"name_zh": "上报点位错误码",
+		"description": "When data tag collection reports an error, report the tag error code.",
+		"description_zh": "点位采集报错时，上报点位错误码。",
+		"attribute": "optional",
+		"type": "bool",
+		"default": true,
+		"valid": {}
+	},
+	"url": {
+		"name": "Server URL",
+		"name_zh": "服务器 URL",
+		"description": "Target WebSocket server URL (ws:// or wss://).",
+		"description_zh": "目标 WebSocket 服务器地址，支持 ws:// 或 wss://。",
+		"attribute": "required",
+		"type": "string",
+		"default": "ws://127.0.0.1:8000",
+		"condition": {
+			"field": "mode",
+			"value": 0
+		},
+		"valid": {
+			"length": 255
+		}
+	},
+	"listen-addr": {
+		"name": "Listen Address",
+		"name_zh": "监听地址",
+		"description": "Local TCP address to bind WebSocket server (e.g. 0.0.0.0:8085).",
+		"description_zh": "Server 模式监听的本地 TCP 地址（如 0.0.0.0:8085）。",
+		"attribute": "required",
+		"type": "string",
+		"default": "0.0.0.0:8085",
+		"condition": {
+			"field": "mode",
+			"value": 1
+		},
+		"valid": {
+			"length": 255
+		}
+	},
+	"listen-path": {
+		"name": "WebSocket Path",
+		"name_zh": "WebSocket 路径",
+		"description": "HTTP upgrade endpoint path for Server mode (e.g. /ws).",
+		"description_zh": "Server 模式 HTTP 升级路由路径（如 /ws）。",
+		"attribute": "required",
+		"type": "string",
+		"default": "/ws",
+		"condition": {
+			"field": "mode",
+			"value": 1
+		},
+		"valid": {
+			"length": 128
+		}
+	},
+	"ping-interval": {
+		"name": "Ping Interval (Second)",
+		"name_zh": "心跳间隔（秒）",
+		"description": "Client active Ping keepalive interval in seconds.",
+		"description_zh": "客户端主动发送 Ping 心跳的间隔（秒）。",
+		"attribute": "optional",
+		"type": "int",
+		"default": 15,
+		"condition": {
+			"field": "mode",
+			"value": 0
+		},
+		"valid": {
+			"min": 1,
+			"max": 300
+		}
+	},
+	"ca": {
+		"name": "CA Cert",
+		"name_zh": "CA 证书",
+		"description": "CA certificate signing the server certificate (required for self-signed wss://).",
+		"description_zh": "签发服务器证书的 CA 根证书（使用自签 wss:// 时填写）。",
+		"attribute": "optional",
+		"type": "file",
+		"condition": {
+			"field": "mode",
+			"value": 0
+		},
+		"valid": {
+			"length": 81960
+		}
+	},
+	"cert": {
+		"name": "Client / Server Cert",
+		"name_zh": "客户端/服务端证书",
+		"description": "PEM x509 certificate for wss:// mTLS client auth or Server TLS.",
+		"description_zh": "用于 wss:// 双向认证（mTLS）的客户端证书或 Server 模式 TLS 证书（PEM）。",
+		"attribute": "optional",
+		"type": "file",
+		"valid": {
+			"length": 81960
+		}
+	},
+	"key": {
+		"name": "Client / Server Private Key",
+		"name_zh": "客户端/服务端私钥",
+		"description": "PEM private key matching the certificate.",
+		"description_zh": "与证书配对的私钥文件（PEM）。",
+		"attribute": "optional",
+		"type": "file",
+		"valid": {
+			"length": 81960
+		}
+	},
+	"offline-cache": {
+		"name": "Offline Data Caching",
+		"name_zh": "离线缓存",
+		"description": "Cache outbound WebSocket messages while disconnected and replay in strict FIFO order after reconnect.",
+		"description_zh": "开启后在 WebSocket 断链期间按严格 FIFO 顺序缓存数据，重连后自动限速补传。",
+		"attribute": "optional",
+		"type": "bool",
+		"default": false,
+		"valid": {}
+	},
+	"cache-mem-size": {
+		"name": "Cache Memory Size (MB)",
+		"name_zh": "缓存内存大小（MB）",
+		"attribute": "required",
+		"type": "int",
+		"condition": {
+			"field": "offline-cache",
+			"value": true
+		},
+		"default": 8,
+		"valid": {
+			"min": 1,
+			"max": 1024
+		}
+	},
+	"cache-disk-size": {
+		"name": "Cache Disk Size (MB)",
+		"name_zh": "缓存磁盘大小（MB）",
+		"attribute": "required",
+		"type": "int",
+		"condition": {
+			"field": "offline-cache",
+			"value": true
+		},
+		"default": 64,
+		"valid": {
+			"min": 1,
+			"max": 10240
+		}
+	},
+	"cache-sync-interval": {
+		"name": "Cache Sync Interval (ms)",
+		"name_zh": "离线缓存同步间隔（ms）",
+		"attribute": "optional",
+		"type": "int",
+		"condition": {
+			"field": "offline-cache",
+			"value": true
+		},
+		"default": 100,
+		"valid": {
+			"min": 10,
+			"max": 120000
+		}
+	}
+}

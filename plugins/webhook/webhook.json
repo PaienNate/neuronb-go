@@ -1,0 +1,134 @@
+{
+	"url": {
+		"name": "Webhook URL",
+		"name_zh": "目标 URL",
+		"description": "HTTP/HTTPS endpoint that receives JSON POST payloads.",
+		"description_zh": "接收 JSON POST 推送数据的 HTTP/HTTPS 地址。",
+		"attribute": "required",
+		"type": "string",
+		"default": "http://127.0.0.1:8080/webhook/receive",
+		"valid": {
+			"length": 512
+		}
+	},
+	"format": {
+		"name": "Upload Format",
+		"name_zh": "上报数据格式",
+		"description": "JSON format of the pushed payload.",
+		"description_zh": "上报数据的 JSON 格式。",
+		"attribute": "required",
+		"type": "map",
+		"default": 0,
+		"valid": {
+			"map": [
+				{
+					"key": "values-format",
+					"value": 0
+				},
+				{
+					"key": "tags-format",
+					"value": 1
+				},
+				{
+					"key": "ECP-format",
+					"value": 2
+				},
+				{
+					"key": "Custom",
+					"value": 3
+				}
+			]
+		}
+	},
+	"schema": {
+		"name": "Custom Template",
+		"name_zh": "自定义模板",
+		"attribute": "optional",
+		"type": "string",
+		"condition": {
+			"field": "format",
+			"value": 3
+		},
+		"valid": {
+			"length": 8192
+		}
+	},
+	"timeout-ms": {
+		"name": "Timeout (ms)",
+		"name_zh": "超时时间（ms）",
+		"attribute": "optional",
+		"type": "int",
+		"default": 3000,
+		"valid": {
+			"min": 100,
+			"max": 60000
+		}
+	},
+	"auth-token": {
+		"name": "Bearer Token",
+		"name_zh": "鉴权 Token",
+		"description": "Optional Bearer token sent in Authorization header.",
+		"description_zh": "可选，放在 Authorization 请求头中的 Bearer Token。",
+		"attribute": "optional",
+		"type": "string",
+		"default": "",
+		"valid": {
+			"length": 512
+		}
+	},
+	"offline-cache": {
+		"name": "Offline Data Caching",
+		"name_zh": "离线缓存",
+		"description": "Cache failed HTTP POST messages in strict FIFO order and replay when endpoint recovers.",
+		"description_zh": "开启后在目标地址不可达或返回 5xx 时按严格 FIFO 顺序缓存，恢复后自动补传。",
+		"attribute": "optional",
+		"type": "bool",
+		"default": false,
+		"valid": {}
+	},
+	"cache-mem-size": {
+		"name": "Cache Memory Size (MB)",
+		"name_zh": "缓存内存大小（MB）",
+		"attribute": "required",
+		"type": "int",
+		"condition": {
+			"field": "offline-cache",
+			"value": true
+		},
+		"default": 8,
+		"valid": {
+			"min": 1,
+			"max": 1024
+		}
+	},
+	"cache-disk-size": {
+		"name": "Cache Disk Size (MB)",
+		"name_zh": "缓存磁盘大小（MB）",
+		"attribute": "required",
+		"type": "int",
+		"condition": {
+			"field": "offline-cache",
+			"value": true
+		},
+		"default": 64,
+		"valid": {
+			"min": 1,
+			"max": 10240
+		}
+	},
+	"cache-sync-interval": {
+		"name": "Cache Sync Interval (ms)",
+		"name_zh": "离线缓存同步间隔（ms）",
+		"attribute": "optional",
+		"type": "int",
+		"condition": {
+			"field": "offline-cache",
+			"value": true
+		},
+		"default": 100,
+		"valid": {
+			"min": 10,
+			"max": 120000
+		}
+	}
+}

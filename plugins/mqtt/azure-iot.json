@@ -1,0 +1,145 @@
+{
+  "device-id": {
+    "name": "Device ID",
+    "name_zh": "设备 ID",
+    "description": "Registered Azure IoT Hub device identifier (also used as MQTT Client ID).",
+    "description_zh": "在 Azure IoT Hub 注册的设备 ID（同时作为 MQTT 客户端 ID）。",
+    "type": "string",
+    "attribute": "required",
+    "valid": { "length": 255 }
+  },
+  "qos": {
+    "name": "QoS Level",
+    "name_zh": "QoS 等级",
+    "description": "MQTT delivery quality-of-service level.",
+    "description_zh": "MQTT 消息发布采用的服务质量等级。",
+    "type": "map",
+    "attribute": "optional",
+    "default": 0,
+    "valid": {
+      "map": [
+        { "key": "QoS 0", "value": 0 },
+        { "key": "QoS 1", "value": 1 }
+      ]
+    }
+  },
+  "format": {
+    "name": "Upload Format",
+    "name_zh": "上报数据格式",
+    "description": "JSON encoding format for telemetry payloads: values-format splits values and errors; tags-format outputs a tag array.",
+    "description_zh": "遥测报文 JSON 编码格式：values-format 拆分为 values 与 errors 对象；tags-format 输出点位数组。",
+    "attribute": "required",
+    "type": "map",
+    "default": 0,
+    "valid": {
+      "map": [
+        { "key": "values-format", "value": 0 },
+        { "key": "tags-format", "value": 1 }
+      ]
+    }
+  },
+  "offline-cache": {
+    "name": "Offline Data Caching",
+    "name_zh": "离线缓存",
+    "description": "Buffer outgoing telemetry locally while disconnected and replay in FIFO order after reconnect.",
+    "description_zh": "断线期间本地缓存待发报文，恢复连接后按顺序自动补发。",
+    "attribute": "optional",
+    "type": "bool",
+    "default": false,
+    "valid": {}
+  },
+  "cache-mem-size": {
+    "name": "Cache Memory Size (MB)",
+    "name_zh": "缓存内存大小（MB）",
+    "description": "Memory buffer cap in MB during outages (must not exceed disk cache limit).",
+    "description_zh": "离线期间内存缓冲上限（MB），不可超过磁盘缓存上限。",
+    "type": "int",
+    "attribute": "required",
+    "condition": { "field": "offline-cache", "value": true },
+    "valid": { "min": 1, "max": 1024 }
+  },
+  "cache-disk-size": {
+    "name": "Cache Disk Size (MB)",
+    "name_zh": "缓存磁盘大小（MB）",
+    "description": "Persistent disk buffer cap in MB during outages (must be >= memory cache limit).",
+    "description_zh": "离线期间本地磁盘缓存上限（MB），需不小于内存缓存上限。",
+    "type": "int",
+    "attribute": "required",
+    "condition": { "field": "offline-cache", "value": true },
+    "valid": { "min": 1, "max": 10240 }
+  },
+  "cache-sync-interval": {
+    "name": "Cache Sync Interval (MS)",
+    "name_zh": "缓存消息重传间隔（MS）",
+    "description": "Replay interval in milliseconds for flushing buffered messages after reconnection.",
+    "description_zh": "连接恢复后离线缓存报文的重传间隔（毫秒）。",
+    "type": "int",
+    "attribute": "required",
+    "condition": { "field": "offline-cache", "value": true },
+    "default": 100,
+    "valid": { "min": 10, "max": 120000 }
+  },
+  "host": {
+    "name": "IoT Hub Hostname",
+    "name_zh": "IoT 中心域名",
+    "description": "Fully qualified Azure IoT Hub hostname (e.g. my-hub.azure-devices.net).",
+    "description_zh": "Azure IoT Hub 完整域名（如 my-hub.azure-devices.net）。",
+    "attribute": "required",
+    "type": "string",
+    "valid": { "length": 255 }
+  },
+  "auth": {
+    "name": "Authentication",
+    "name_zh": "身份验证",
+    "description": "Device authentication mechanism: SAS token or X.509 client certificate.",
+    "description_zh": "设备鉴权方式：共享访问签名（SAS）或 X.509 客户端证书。",
+    "attribute": "required",
+    "type": "map",
+    "default": 0,
+    "valid": {
+      "map": [
+        { "key": "Shared Access Signature", "value": 0 },
+        { "key": "X.509 Certificates", "value": 1 }
+      ]
+    }
+  },
+  "sas": {
+    "name": "SAS Token",
+    "name_zh": "SAS 令牌",
+    "description": "Azure IoT Hub Shared Access Signature token string.",
+    "description_zh": "Azure IoT Hub 共享访问签名令牌字符串。",
+    "attribute": "required",
+    "type": "string",
+    "condition": { "field": "auth", "value": 0 },
+    "valid": { "length": 255 }
+  },
+  "ca": {
+    "name": "CA",
+    "name_zh": "CA 证书",
+    "description": "PEM-encoded root CA certificate for verifying the IoT Hub endpoint.",
+    "description_zh": "用于验证 IoT Hub 服务端证书的 PEM 格式根 CA 证书。",
+    "attribute": "required",
+    "type": "file",
+    "valid": { "length": 81960 }
+  },
+  "cert": {
+    "name": "Device Certificate",
+    "name_zh": "设备证书",
+    "description": "PEM-encoded client X.509 certificate for certificate-based authentication.",
+    "description_zh": "X.509 双向认证模式下提供的设备证书。",
+    "attribute": "required",
+    "type": "file",
+    "condition": { "field": "auth", "value": 1 },
+    "valid": { "length": 81960 }
+  },
+  "key": {
+    "name": "Device Private Key",
+    "name_zh": "设备私钥",
+    "description": "PEM-encoded private key matching the device certificate.",
+    "description_zh": "与设备证书配对的 PEM 格式私钥。",
+    "attribute": "required",
+    "type": "file",
+    "condition": { "field": "auth", "value": 1 },
+    "valid": { "length": 81960 }
+  }
+}

@@ -1,0 +1,27 @@
+# Build binaries & local caches
+/bin/
+/cache/
+/a11-cache/
+*.exe
+*.out
+*.test
+
+# Local runtime state & credentials (NEVER commit)
+northbound-data.json
+a11-northbound-data.json
+a11-source-config.json
+*.wal
+*.db
+*.db-shm
+*.db-wal
+*.log
+*.pem
+*.key
+*.der
+
+# Frontend dependencies & editor artifacts (keep webui/dist for go:embed!)
+web/node_modules/
+web/.vite/
+.DS_Store
+.idea/
+.vscode/

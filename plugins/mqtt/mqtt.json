@@ -1,0 +1,254 @@
+{
+  "version": {
+    "name": "MQTT Version",
+    "name_zh": "MQTT 版本",
+    "type": "map",
+    "attribute": "optional",
+    "default": 4,
+    "valid": {
+      "map": [
+        { "key": "3.1.1", "value": 4 },
+        { "key": "5.0", "value": 5 }
+      ]
+    }
+  },
+  "client-id": {
+    "name": "Client ID",
+    "name_zh": "客户端 ID",
+    "type": "string",
+    "attribute": "required",
+    "default": "nb_${random_str}",
+    "valid": { "length": 255 }
+  },
+  "qos": {
+    "name": "QoS Level",
+    "name_zh": "QoS 等级",
+    "description": "Delivery quality-of-service level for outgoing MQTT messages.",
+    "description_zh": "发布 MQTT 消息采用的服务质量等级。",
+    "type": "map",
+    "attribute": "optional",
+    "default": 0,
+    "valid": {
+      "map": [
+        { "key": "QoS 0", "value": 0 },
+        { "key": "QoS 1", "value": 1 },
+        { "key": "QoS 2", "value": 2 }
+      ]
+    }
+  },
+  "format": {
+    "name": "Upload Format",
+    "name_zh": "上报数据格式",
+    "description": "Payload encoding format: values-format separates values and errors into objects; tags-format outputs a flat tag array; ECP-format emits compact numeric records; Custom renders a user-defined JSON schema; protobuf emits binary wire payloads.",
+    "description_zh": "数据上报编码格式：values-format 将点位值与错误码拆分为两个对象；tags-format 输出点位数组；ECP-format 输出精简字段格式；Custom 按自定义 JSON 模板渲染；protobuf 输出二进制协议报文。",
+    "attribute": "required",
+    "type": "map",
+    "default": 0,
+    "valid": {
+      "map": [
+        { "key": "values-format", "value": 0 },
+        { "key": "tags-format", "value": 1 },
+        { "key": "ECP-format", "value": 2 },
+        { "key": "Custom", "value": 3 },
+        { "key": "protobuf", "value": 4 }
+      ]
+    }
+  },
+  "schema": {
+    "name": "Schema",
+    "name_zh": "数据模式",
+    "attribute": "optional",
+    "type": "string",
+    "condition": { "field": "format", "value": 3 },
+    "valid": { "length": 81960 }
+  },
+  "upload_err": {
+    "name": "Upload Tag Error Code",
+    "name_zh": "上报点位错误码",
+    "description": "Include per-tag error codes in outgoing payloads when upstream collection fails.",
+    "description_zh": "当上游点位采集出现错误时，在报文中附带对应错误码。",
+    "attribute": "optional",
+    "type": "bool",
+    "default": true,
+    "valid": {}
+  },
+  "enable_topic": {
+    "name": "Enable Driver Topic",
+    "name_zh": "启用控制相关主题",
+    "description": "Subscribe to downlink control topics (read/req, write/req, and action/req).",
+    "description_zh": "是否订阅下行读写与控制主题（read/req、write/req、action/req）。",
+    "attribute": "optional",
+    "type": "bool",
+    "default": true,
+    "valid": {}
+  },
+  "write-req-topic": {
+    "name": "Write Request Topic",
+    "name_zh": "写请求主题",
+    "description": "MQTT topic subscribed to receive downlink tag write commands.",
+    "description_zh": "用于接收下行点位写入指令的 MQTT 订阅主题。",
+    "attribute": "required",
+    "type": "string",
+    "default": "gateway/${random_str}/write/req",
+    "valid": { "length": 255 }
+  },
+  "write-resp-topic": {
+    "name": "Write Response Topic",
+    "name_zh": "写响应主题",
+    "description": "MQTT topic used to publish execution results for downlink write commands.",
+    "description_zh": "用于回传下行写入指令执行结果的 MQTT 发布主题。",
+    "attribute": "required",
+    "type": "string",
+    "default": "gateway/${random_str}/write/resp",
+    "valid": { "length": 255 }
+  },
+  "driver-topic-prefix": {
+    "name": "Driver Topic Prefix",
+    "name_zh": "控制主题前缀",
+    "description": "Base MQTT topic prefix for on-demand read and control endpoints.",
+    "description_zh": "按需读取与控制接口使用的基础 MQTT 主题前缀。",
+    "attribute": "required",
+    "type": "string",
+    "default": "gateway/${random_str}",
+    "valid": { "length": 128 }
+  },
+  "upload_drv_state": {
+    "name": "Source Status Report",
+    "name_zh": "数据源状态上报",
+    "description": "Periodically publish link and running states of all registered upstream sources.",
+    "description_zh": "定期向指定主题上报全部已注册上游数据源的在线与运行状态。",
+    "attribute": "optional",
+    "type": "bool",
+    "default": false,
+    "valid": {}
+  },
+  "upload_drv_state_topic": {
+    "name": "Status Report Topic",
+    "name_zh": "状态上报主题",
+    "attribute": "required",
+    "type": "string",
+    "condition": { "field": "upload_drv_state", "value": true },
+    "default": "gateway/${random_str}/state/update",
+    "valid": { "length": 255 }
+  },
+  "upload_drv_state_interval": {
+    "name": "Status Report Interval (Second)",
+    "name_zh": "状态上报间隔（秒）",
+    "attribute": "required",
+    "type": "int",
+    "condition": { "field": "upload_drv_state", "value": true },
+    "default": 1,
+    "valid": { "min": 1, "max": 3600 }
+  },
+  "offline-cache": {
+    "name": "Offline Data Caching",
+    "name_zh": "离线缓存",
+    "description": "Buffer outgoing messages locally when disconnected and replay them in FIFO order once reconnected.",
+    "description_zh": "连接断开时将待发送消息落盘缓存，网络恢复后按 FIFO 顺序自动补发。",
+    "attribute": "optional",
+    "type": "bool",
+    "default": false,
+    "valid": {}
+  },
+  "cache-mem-size": {
+    "name": "Cache Memory Size (MB)",
+    "name_zh": "缓存内存大小（MB）",
+    "description": "Upper limit in MB for in-memory buffering during outages (must not exceed disk cache limit).",
+    "description_zh": "离线期间内存缓存上限（MB），不可超过磁盘缓存上限。",
+    "type": "int",
+    "attribute": "required",
+    "condition": { "field": "offline-cache", "value": true },
+    "valid": { "min": 1, "max": 1024 }
+  },
+  "cache-disk-size": {
+    "name": "Cache Disk Size (MB)",
+    "name_zh": "缓存磁盘大小（MB）",
+    "description": "Upper limit in MB for persistent WAL disk buffering during outages (must be >= memory limit).",
+    "description_zh": "离线期间本地 WAL 磁盘缓存上限（MB），需不小于内存缓存上限。",
+    "type": "int",
+    "attribute": "required",
+    "condition": { "field": "offline-cache", "value": true },
+    "valid": { "min": 1, "max": 10240 }
+  },
+  "cache-sync-interval": {
+    "name": "Cache Sync Interval (MS)",
+    "name_zh": "缓存消息重传间隔（MS）",
+    "type": "int",
+    "attribute": "required",
+    "condition": { "field": "offline-cache", "value": true },
+    "default": 100,
+    "valid": { "min": 10, "max": 120000 }
+  },
+  "host": {
+    "name": "Broker Host",
+    "name_zh": "服务器地址",
+    "attribute": "required",
+    "type": "string",
+    "default": "127.0.0.1",
+    "valid": { "length": 255 }
+  },
+  "port": {
+    "name": "Broker Port",
+    "name_zh": "服务器端口",
+    "attribute": "required",
+    "type": "int",
+    "default": 1883,
+    "valid": { "min": 1, "max": 65535 }
+  },
+  "username": {
+    "name": "Username",
+    "name_zh": "用户名",
+    "attribute": "optional",
+    "type": "string",
+    "default": "",
+    "valid": { "length": 255 }
+  },
+  "password": {
+    "name": "Password",
+    "name_zh": "密码",
+    "attribute": "optional",
+    "type": "string",
+    "default": "",
+    "valid": { "length": 255 }
+  },
+  "ssl": {
+    "name": "SSL",
+    "name_zh": "SSL",
+    "description": "Enable TLS/SSL transport encryption.",
+    "description_zh": "是否开启 TLS/SSL 加密传输。",
+    "attribute": "optional",
+    "type": "bool",
+    "default": false,
+    "valid": {}
+  },
+  "ca": {
+    "name": "CA",
+    "name_zh": "CA 证书",
+    "description": "PEM-encoded CA certificate for validating the broker server certificate.",
+    "description_zh": "用于校验服务端证书的 PEM 格式 CA 证书。",
+    "attribute": "required",
+    "type": "file",
+    "condition": { "field": "ssl", "value": true },
+    "valid": { "length": 81960 }
+  },
+  "cert": {
+    "name": "Client Cert",
+    "name_zh": "客户端证书",
+    "description": "Optional client certificate for mutual TLS authentication.",
+    "description_zh": "启用双向 TLS 认证时提供的客户端证书（可选）。",
+    "attribute": "optional",
+    "type": "file",
+    "condition": { "field": "ssl", "value": true },
+    "valid": { "length": 81960 }
+  },
+  "key": {
+    "name": "Client Private Key",
+    "name_zh": "客户端私钥",
+    "description": "Optional client private key matching the client certificate.",
+    "description_zh": "与客户端证书配对的私钥文件（可选）。",
+    "attribute": "optional",
+    "type": "file",
+    "condition": { "field": "ssl", "value": true },
+    "valid": { "length": 81960 }
+  }
+}

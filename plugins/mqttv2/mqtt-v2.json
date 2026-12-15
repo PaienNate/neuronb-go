@@ -1,0 +1,182 @@
+{
+  "version": {
+    "name": "MQTT Version",
+    "name_zh": "MQTT 版本",
+    "type": "map",
+    "attribute": "optional",
+    "default": 4,
+    "valid": {
+      "map": [
+        { "key": "3.1.1", "value": 4 },
+        { "key": "5.0", "value": 5 }
+      ]
+    }
+  },
+  "client-id": {
+    "name": "Client ID",
+    "name_zh": "客户端 ID",
+    "type": "string",
+    "attribute": "required",
+    "default": "nb_${random_str}",
+    "valid": { "length": 255 }
+  },
+  "qos": {
+    "name": "QoS Level",
+    "name_zh": "QoS 等级",
+    "description": "MQTT QoS applied to telemetry, write requests, and write responses. Retained state messages always publish at QoS 1.",
+    "description_zh": "遥测数据及写入请求/响应使用的 QoS 等级；在线状态保留消息固定采用 QoS 1。",
+    "type": "map",
+    "attribute": "optional",
+    "default": 0,
+    "valid": {
+      "map": [
+        { "key": "QoS 0", "value": 0 },
+        { "key": "QoS 1", "value": 1 },
+        { "key": "QoS 2", "value": 2 }
+      ]
+    }
+  },
+  "topic-prefix": {
+    "name": "Topic Prefix",
+    "name_zh": "Topic 前缀",
+    "description": "Root topic prefix (`${app}` expands to the application name). App status uses `{prefix}/state`; each device uses `{prefix}/{device}/state`, `{prefix}/{device}/data`, `{prefix}/{device}/write/request`, and `{prefix}/{device}/write/response`. Subscriptions may override the data topic with `${prefix}`, `${app}`, `${device}`, and `${group}`.",
+    "description_zh": "统一主题前缀（`${app}` 自动替换为当前北向应用名）。应用在线态发至 `{前缀}/state`；各设备使用 `{前缀}/{设备}/state`、`data`、`write/request`、`write/response`。单条订阅可用 `${prefix}`、`${app}`、`${device}`、`${group}` 覆盖数据主题。",
+    "type": "string",
+    "attribute": "optional",
+    "default": "gateway/${app}",
+    "valid": { "length": 255 }
+  },
+  "data-template": {
+    "name": "Data Template",
+    "name_zh": "数据模板",
+    "description": "JSON template rendered per published group frame. Supports ${app}, ${device}, ${group}, ${timestamp}, ${TIME_RFC3339}, ${TIME_UTC}, ${TIME_LOCAL}, ${TIME_UNIX}, ${TIME:<strftime>}, ${sub_topic}, ${tags}, ${tags_kv}, ${tags[name]}, ${tags[name].<attr>}, ${properties}, and ${properties[key]}. Unresolved fields are omitted.",
+    "description_zh": "按组渲染输出报文的 JSON 模板。支持 ${app}、${device}、${group}、${timestamp}、${TIME_RFC3339}、${TIME_UTC}、${TIME_LOCAL}、${TIME_UNIX}、${TIME:<strftime>}、${sub_topic}、${tags}、${tags_kv}、${tags[名称]}、${tags[名称].<属性>}、${properties}、${properties[键]}；空值字段自动省略。",
+    "type": "json",
+    "attribute": "optional",
+    "default": "{\n  \"timestamp\": \"${timestamp}\",\n  \"device\": \"${device}\",\n  \"group\": \"${group}\",\n  \"tags\": \"${tags}\"\n}",
+    "valid": { "length": 16384 }
+  },
+  "tag-template": {
+    "name": "Tag Template",
+    "name_zh": "点位模板",
+    "description": "JSON template applied to each tag inside ${tags}, ${tags_kv}, or ${tags[name]}. Supports ${tag.name}, ${tag.value}, ${tag.timestamp}, ${tag.sourceTimestamp}, ${tag.serverTimestamp}, ${tag.quality}, ${tag.description}, ${tag.unit}, ${tag.error}, ${tag.type}, and top-level frame variables. Failed tags are emitted only when ${tag.error} is referenced.",
+    "description_zh": "${tags}、${tags_kv}、${tags[名称]} 展开单点时采用的 JSON 模板。支持 ${tag.name}、${tag.value}、${tag.timestamp}、${tag.sourceTimestamp}、${tag.serverTimestamp}、${tag.quality}、${tag.description}、${tag.unit}、${tag.error}、${tag.type} 及帧级变量；仅当模板引用 ${tag.error} 时才输出错误点位。",
+    "type": "json",
+    "attribute": "optional",
+    "default": "{\n  \"name\": \"${tag.name}\",\n  \"value\": \"${tag.value}\",\n  \"timestamp\": \"${tag.timestamp}\",\n  \"quality\": \"${tag.quality}\",\n  \"description\": \"${tag.description}\",\n  \"unit\": \"${tag.unit}\",\n  \"error\": \"${tag.error}\"\n}",
+    "valid": { "length": 16384 }
+  },
+  "host": {
+    "name": "Broker Host",
+    "name_zh": "服务器地址",
+    "attribute": "required",
+    "type": "string",
+    "default": "127.0.0.1",
+    "valid": { "length": 255 }
+  },
+  "port": {
+    "name": "Broker Port",
+    "name_zh": "服务器端口",
+    "attribute": "required",
+    "type": "int",
+    "default": 1883,
+    "valid": { "min": 1, "max": 65535 }
+  },
+  "username": {
+    "name": "Username",
+    "name_zh": "用户名",
+    "attribute": "optional",
+    "type": "string",
+    "default": "",
+    "valid": { "length": 255 }
+  },
+  "password": {
+    "name": "Password",
+    "name_zh": "密码",
+    "attribute": "optional",
+    "type": "string",
+    "default": "",
+    "valid": { "length": 255 }
+  },
+  "ssl": {
+    "name": "SSL",
+    "name_zh": "SSL",
+    "description": "Enable TLS/SSL encryption for the MQTT transport.",
+    "description_zh": "是否开启 TLS/SSL 加密连接。",
+    "attribute": "optional",
+    "type": "bool",
+    "default": false,
+    "valid": {}
+  },
+  "ca": {
+    "name": "CA",
+    "name_zh": "CA 证书",
+    "description": "PEM-encoded CA certificate used to verify the broker server certificate.",
+    "description_zh": "用于校验服务端证书的 PEM 格式 CA 根证书。",
+    "attribute": "required",
+    "type": "file",
+    "condition": { "field": "ssl", "value": true },
+    "valid": { "length": 81960 }
+  },
+  "cert": {
+    "name": "Client Cert",
+    "name_zh": "客户端证书",
+    "description": "Optional client certificate for mutual TLS authentication.",
+    "description_zh": "启用双向 TLS 认证时提供的客户端证书（可选）。",
+    "attribute": "optional",
+    "type": "file",
+    "condition": { "field": "ssl", "value": true },
+    "valid": { "length": 81960 }
+  },
+  "key": {
+    "name": "Client Private Key",
+    "name_zh": "客户端私钥",
+    "description": "Optional client private key matching the client certificate.",
+    "description_zh": "与客户端证书配对的私钥文件（可选）。",
+    "attribute": "optional",
+    "type": "file",
+    "condition": { "field": "ssl", "value": true },
+    "valid": { "length": 81960 }
+  },
+  "offline-cache": {
+    "name": "Offline Data Caching",
+    "name_zh": "离线缓存",
+    "description": "Persist telemetry frames while offline and replay them in FIFO order on reconnect. Retained state topics are refreshed on connect rather than queued.",
+    "description_zh": "断线期间缓存遥测报文并在重连后按顺序补发；状态保留消息不入缓存，重连时直接重新发布。",
+    "attribute": "optional",
+    "type": "bool",
+    "default": false,
+    "valid": {}
+  },
+  "cache-mem-size": {
+    "name": "Cache Memory Size (MB)",
+    "name_zh": "缓存内存大小（MB）",
+    "description": "Memory buffer cap in MB during outages (must not exceed disk cache size).",
+    "description_zh": "断线期间内存缓冲上限（MB），不可超过磁盘缓存上限。",
+    "type": "int",
+    "attribute": "required",
+    "condition": { "field": "offline-cache", "value": true },
+    "default": 1,
+    "valid": { "min": 1, "max": 1024 }
+  },
+  "cache-disk-size": {
+    "name": "Cache Disk Size (MB)",
+    "name_zh": "缓存磁盘大小（MB）",
+    "description": "Persistent WAL disk cap in MB during outages (must be >= memory cache size).",
+    "description_zh": "断线期间本地 WAL 磁盘上限（MB），需不小于内存缓存上限。",
+    "type": "int",
+    "attribute": "required",
+    "condition": { "field": "offline-cache", "value": true },
+    "default": 10,
+    "valid": { "min": 1, "max": 10240 }
+  },
+  "cache-sync-interval": {
+    "name": "Cache Sync Interval (MS)",
+    "name_zh": "缓存消息重传间隔（MS）",
+    "type": "int",
+    "attribute": "required",
+    "condition": { "field": "offline-cache", "value": true },
+    "default": 100,
+    "valid": { "min": 10, "max": 12000 }
+  }
+}

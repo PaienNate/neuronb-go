@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A11 数据源接入配置 · Northbound Kit</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --border: #e5e9f0;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #189bfe;
+      --primary-hover: #0d8ae8;
+      --ok: #10b981;
+      --ok-bg: #ecfdf5;
+      --err: #ef4444;
+      --err-bg: #fef2f2;
+      --warn: #f59e0b;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .topbar {
+      height: 58px;
+      background: #0d2137;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 16px;
+    }
+    .brand-tag {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(24, 155, 254, 0.22);
+      color: #7cc7ff;
+      border: 1px solid rgba(24, 155, 254, 0.45);
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .nav-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+    .nav-btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .nav-btn-primary:hover { background: var(--primary-hover); }
+    .nav-btn-ghost {
+      color: #cbd5e1;
+      border: 1px solid rgba(255,255,255,0.22);
+    }
+    .nav-btn-ghost:hover {
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 20px auto;
+      padding: 0 20px 36px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 430px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 1024px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .card + .card { margin-top: 20px; }
+    .card-hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .badge-ok { background: var(--ok-bg); color: #047857; }
+    .badge-err { background: var(--err-bg); color: #b91c1c; }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .form-item { margin-bottom: 14px; }
+    .form-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 5px;
+      color: #374151;
+    }
+    .form-hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    input[type="text"], input[type="password"] {
+      width: 100%;
+      height: 36px;
+      padding: 0 11px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      font-family: var(--mono);
+    }
+    input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(24,155,254,0.14);
+    }
+    .eye-btn {
+      position: absolute;
+      right: 8px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 12px;
+      padding: 2px 6px;
+    }
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      background: #f8fafc;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .switch-row label {
+      font-size: 13px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .switch-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .btn-bar {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    button.btn {
+      height: 36px;
+      padding: 0 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      flex: 1;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-danger {
+      background: #fff;
+      color: var(--err);
+      border-color: #fecaca;
+    }
+    .btn-danger:hover { background: var(--err-bg); }
+    .btn-subtle {
+      background: #fff;
+      color: #374151;
+      border-color: #d1d5db;
+      height: 30px;
+      padding: 0 10px;
+      font-size: 12px;
+    }
+    .btn-subtle:hover { background: #f3f4f6; }
+
+    .alert {
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      margin-top: 12px;
+      display: none;
+      word-break: break-all;
+    }
+    .alert.show { display: block; }
+    .alert-ok { background: var(--ok-bg); color: #065f46; border: 1px solid #a7f3d0; }
+    .alert-err { background: var(--err-bg); color: #991b1b; border: 1px solid #fecaca; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 720px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .kpi {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); }
+    .kpi-val { font-size: 22px; font-weight: 700; margin-top: 4px; color: #0f172a; }
+    .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    th {
+      background: #f8fafc;
+      color: #475569;
+      font-weight: 600;
+      font-size: 12px;
+    }
+    .code-pill {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      margin: 1px 4px 1px 0;
+    }
+    .mono { font-family: var(--mono); font-size: 12px; }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 28px 10px;
+      font-size: 13px;
+    }
+
+    .sample-list { display: flex; flex-direction: column; gap: 10px; }
+    .sample-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      background: #fcfdff;
+    }
+    .sample-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+    .sample-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 900px) {
+      .sample-cols { grid-template-columns: 1fr; }
+    }
+    pre {
+      margin: 0;
+      padding: 10px;
+      border-radius: 6px;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: var(--mono);
+      font-size: 12px;
+      overflow-x: auto;
+      max-height: 180px;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    .pre-title {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    .tip-banner {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+      border-radius: 8px;
+      padding: 11px 14px;
+      margin-bottom: 18px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span>A11 实时数据源接入控制台</span>
+      <span class="brand-tag">v1/+/+/+/data → Northbound Kit</span>
+    </div>
+    <div class="nav-actions">
+      <a class="nav-btn nav-btn-ghost" href="/docs" target="_blank">OpenAPI 文档</a>
+      <a class="nav-btn nav-btn-primary" href="/">前往北向输出配置（1:1 Neuron） →</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="tip-banner">
+      <span>
+        <strong>使用步骤：</strong>① 在左侧填写你的 A11 MQTT Broker 地址和账号密码并点击「保存并连接」 → ② 右侧看到自动发现的设备和实时报文 → ③ 点击右上角「前往北向输出配置」，创建 MQTT / Sparkplug B / OPC UA / WebSocket / Kafka / Webhook 并订阅这些设备即可对外分发。
+      </span>
+    </div>
+
+    <div class="grid">
+      <!-- Left: MQTT Source Connection Form -->
+      <section class="card">
+        <div class="card-hd">
+          <h2 class="card-title">MQTT 数据源配置</h2>
+          <span id="connBadge" class="badge badge-err"><span class="dot"></span>未连接</span>
+        </div>
+
+        <form id="cfgForm">
+          <div class="form-item">
+            <label class="form-label" for="brokerUrl">MQTT Broker 地址 *</label>
+            <input id="brokerUrl" type="text" placeholder="tcp://192.168.1.100:1883 或 ssl://host:8883" required />
+            <div class="form-hint">支持 tcp://、ssl://、tls://、ws://，不写协议默认按 tcp:// 处理</div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-item">
+              <label class="form-label" for="username">用户名</label>
+              <input id="username" type="text" placeholder="留空表示匿名连接" autocomplete="off" />
+            </div>
+            <div class="form-item">
+              <label class="form-label" for="password">密码</label>
+              <div class="input-wrap">
+                <input id="password" type="password" placeholder="留空不修改 / 匿名" autocomplete="new-password" />
+                <button type="button" class="eye-btn" id="togglePwdBtn">显示</button>
+              </div>
+              <div class="form-hint" id="pwdHint"></div>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-item">
+              <label class="form-label" for="clientId">Client ID</label>
+              <input id="clientId" type="text" placeholder="留空自动生成" />
+            </div>
+            <div class="form-item">
+              <label class="form-label" for="topic">订阅主题 (Topic)</label>
+              <input id="topic" type="text" value="v1/+/+/+/data" />
+            </div>
+          </div>
+
+          <div class="switch-row">
+            <label for="autoConvert">智能类型还原（把 "25.6"/"true" 转为数值/布尔）</label>
+            <input id="autoConvert" type="checkbox" checked />
+          </div>
+
+          <div class="switch-row">
+            <label for="insecureTls">TLS 跳过证书校验（仅 ssl:// 自签证书时开启）</label>
+            <input id="insecureTls" type="checkbox" />
+          </div>
+
+          <div class="switch-row">
+            <label for="simulate">开启内置 A11 模拟网关（连真实 EMQX 时请关闭）</label>
+            <input id="simulate" type="checkbox" />
+          </div>
+
+          <div class="btn-bar">
+            <button type="submit" class="btn btn-primary" id="saveBtn">保存并连接</button>
+            <button type="button" class="btn btn-danger" id="disconnectBtn">断开连接</button>
+          </div>
+
+          <div id="formAlert" class="alert"></div>
+          <div id="lastErrBox" class="alert alert-err"></div>
+        </form>
+      </section>
+
+      <!-- Right: Live Status & Discovered Devices -->
+      <div>
+        <section class="card">
+          <div class="card-hd">
+            <h2 class="card-title">实时接入监控</h2>
+            <span class="mono" id="lastUpdateText" style="color: var(--muted)">--</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-label">已收 MQTT 报文</div>
+              <div class="kpi-val" id="kpiMsgs">0</div>
+              <div class="kpi-sub">解析异常: <span id="kpiErrs">0</span></div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">已推送北向帧数</div>
+              <div class="kpi-val" id="kpiFrames">0</div>
+              <div class="kpi-sub">进入 Northbound Engine</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">已发现 A11 设备</div>
+              <div class="kpi-val" id="kpiDevs">0</div>
+              <div class="kpi-sub">已同步至北向订阅下拉框</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">最近收到数据</div>
+              <div class="kpi-val" id="kpiLastTime" style="font-size: 16px; margin-top: 9px">--</div>
+              <div class="kpi-sub">每 2 秒自动刷新</div>
+            </div>
+          </div>
+
+          <div class="card-hd" style="margin-top: 4px; padding-bottom: 8px; margin-bottom: 10px;">
+            <h3 class="card-title" style="font-size: 14px;">自动发现的 A11 设备目录（已注册到北向数据源）</h3>
+            <a class="nav-btn nav-btn-primary" href="/" style="padding: 4px 10px; font-size: 12px;">去配置北向订阅 →</a>
+          </div>
+          <div style="overflow-x: auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>设备标识 (Source / deviceGuid)</th>
+                  <th>网关 ID (gateway_id)</th>
+                  <th>分类 / 模型</th>
+                  <th>数据分组 (module)</th>
+                  <th>最近上报</th>
+                </tr>
+              </thead>
+              <tbody id="devTableBody">
+                <tr><td colspan="5" class="empty">暂未收到设备数据，请先连接 MQTT Broker</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Bottom: Recent Incoming Raw & Parsed Payloads -->
+    <section class="card" style="margin-top: 20px;">
+      <div class="card-hd">
+        <h2 class="card-title">最近接收到的 v1/+/+/+/data 原始报文与转换预览</h2>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" class="btn btn-subtle" id="pauseBtn">暂停刷新</button>
+          <button type="button" class="btn btn-subtle" id="clearBtn">清空记录</button>
+        </div>
+      </div>
+      <div id="recentList" class="sample-list">
+        <div class="empty">暂无收到报文</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let formLoaded = false;
+    let hasSavedPassword = false;
+    let paused = false;
+
+    const $ = (id) => document.getElementById(id);
+
+    function fmtTime(ms) {
+      if (!ms) return '--';
+      const d = new Date(ms);
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    function esc(s) {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function showAlert(msg, isErr) {
+      const box = $('formAlert');
+      box.textContent = msg;
+      box.className = 'alert show ' + (isErr ? 'alert-err' : 'alert-ok');
+    }
+
+    $('togglePwdBtn').addEventListener('click', () => {
+      const inp = $('password');
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        $('togglePwdBtn').textContent = '隐藏';
+      } else {
+        inp.type = 'password';
+        $('togglePwdBtn').textContent = '显示';
+      }
+    });
+
+    $('pauseBtn').addEventListener('click', () => {
+      paused = !paused;
+      $('pauseBtn').textContent = paused ? '恢复刷新' : '暂停刷新';
+    });
+
+    $('clearBtn').addEventListener('click', async () => {
+      await fetch('/api/a11/source/clear-recent', { method: 'POST' });
+      fetchStatus();
+    });
+
+    $('disconnectBtn').addEventListener('click', async () => {
+      $('disconnectBtn').disabled = true;
+      try {
+        await fetch('/api/a11/source/disconnect', { method: 'POST' });
+        showAlert('已断开 MQTT 数据源连接', false);
+        fetchStatus();
+      } finally {
+        $('disconnectBtn').disabled = false;
+      }
+    });
+
+    $('cfgForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = $('saveBtn');
+      btn.disabled = true;
+      btn.textContent = '正在连接...';
+      try {
+        const pwdVal = $('password').value;
+        const body = {
+          broker_url: $('brokerUrl').value.trim(),
+          username: $('username').value.trim(),
+          password: pwdVal,
+          keep_password: pwdVal === '' && hasSavedPassword,
+          client_id: $('clientId').value.trim(),
+          topic: $('topic').value.trim() || 'v1/+/+/+/data',
+          auto_convert_types: $('autoConvert').checked,
+          insecure_skip_verify: $('insecureTls').checked,
+          simulate: $('simulate').checked,
+        };
+        const resp = await fetch('/api/a11/source/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          showAlert(data.error || '连接失败', true);
+        } else {
+          if (pwdVal !== '') {
+            hasSavedPassword = true;
+            $('password').value = '';
+            $('pwdHint').textContent = '已保存密码（留空提交将保留原密码）';
+          }
+          showAlert('连接成功！已订阅 ' + body.topic + '，收到的数据会自动同步到北向页面。', false);
+        }
+        fetchStatus();
+      } catch (err) {
+        showAlert('请求异常: ' + err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '保存并连接';
+      }
+    });
+
+    async function fetchStatus() {
+      if (paused && formLoaded) return;
+      try {
+        const resp = await fetch('/api/a11/source/status');
+        if (!resp.ok) return;
+        const st = await resp.json();
+
+        if (!formLoaded && st.config) {
+          $('brokerUrl').value = st.config.broker_url || '';
+          $('username').value = st.config.username || '';
+          $('clientId').value = st.config.client_id || '';
+          $('topic').value = st.config.topic || 'v1/+/+/+/data';
+          $('autoConvert').checked = !!st.config.auto_convert_types;
+          $('insecureTls').checked = !!st.config.insecure_skip_verify;
+          $('simulate').checked = !!st.config.simulate;
+          hasSavedPassword = !!st.has_password;
+          $('pwdHint').textContent = hasSavedPassword ? '已保存密码（留空提交将保留原密码）' : '';
+          formLoaded = true;
+        }
+
+        const badge = $('connBadge');
+        if (st.connected) {
+          badge.className = 'badge badge-ok';
+          badge.innerHTML = '<span class="dot"></span>已连接';
+        } else {
+          badge.className = 'badge badge-err';
+          badge.innerHTML = '<span class="dot"></span>未连接';
+        }
+
+        const errBox = $('lastErrBox');
+        if (st.last_error) {
+          errBox.textContent = '连接状态异常: ' + st.last_error;
+          errBox.className = 'alert alert-err show';
+        } else {
+          errBox.className = 'alert alert-err';
+        }
+
+        $('kpiMsgs').textContent = st.received_msgs ?? 0;
+        $('kpiErrs').textContent = st.parse_errors ?? 0;
+        $('kpiFrames').textContent = st.parsed_frames ?? 0;
+        $('kpiDevs').textContent = (st.devices || []).length;
+        $('kpiLastTime').textContent = fmtTime(st.last_msg_at);
+        $('lastUpdateText').textContent = '刷新: ' + fmtTime(Date.now());
+
+        const tbody = $('devTableBody');
+        const devs = st.devices || [];
+        if (devs.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5" class="empty">暂未收到设备数据，连接 Broker 后有报文上报将自动出现</td></tr>';
+        } else {
+          tbody.innerHTML = devs.map((d) => `
+            <tr>
+              <td class="mono">${esc(d.device_guid)}</td>
+              <td class="mono">${esc(d.gateway_id)}</td>
+              <td><span class="code-pill">${esc(d.category)}</span><span class="mono">${esc(d.model)}</span></td>
+              <td>${(d.groups || []).map((g) => `<span class="code-pill">${esc(g)}</span>`).join('')}</td>
+              <td class="mono">${fmtTime(d.last_seen)}</td>
+            </tr>
+          `).join('');
+        }
+
+        const rList = $('recentList');
+        const items = st.recent_incoming || [];
+        if (items.length === 0) {
+          rList.innerHTML = '<div class="empty">暂无收到报文</div>';
+        } else {
+          rList.innerHTML = items.map((m) => `
+            <div class="sample-item">
+              <div class="sample-meta">
+                <span class="mono" style="color: var(--muted)">${fmtTime(m.time)}</span>
+                <span class="code-pill">${esc(m.topic)}</span>
+                ${m.gateway_id ? `<span>网关: <strong class="mono">${esc(m.gateway_id)}</strong></span>` : ''}
+                ${m.group ? `<span>分组: <strong class="mono">${esc(m.group)}</strong></span>` : ''}
+                ${m.error ? `<span class="badge badge-err">解析失败: ${esc(m.error)}</span>` : ''}
+              </div>
+              <div class="sample-cols">
+                <div>
+                  <div class="pre-title">A11 原始 MQTT Payload</div>
+                  <pre>${esc(m.raw_payload)}</pre>
+                </div>
+                <div>
+                  <div class="pre-title">转换后的 Northbound DataFrame.Values（将分发给所有北向应用）</div>
+                  <pre>${esc(JSON.stringify(m.parsed_values || {}, null, 2))}</pre>
+                </div>
+              </div>
+            </div>
+          `).join('');
+        }
+      } catch (e) {
+        // ignore transient poll failure
+      }
+    }
+
+    fetchStatus();
+    setInterval(fetchStatus, 2000);
+  </script>
+</body>
+</html>

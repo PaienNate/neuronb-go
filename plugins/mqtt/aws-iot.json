@@ -1,0 +1,175 @@
+{
+  "client-id": {
+    "name": "Client ID",
+    "name_zh": "客户端 ID",
+    "type": "string",
+    "attribute": "required",
+    "valid": { "length": 255 }
+  },
+  "qos": {
+    "name": "QoS Level",
+    "name_zh": "QoS 等级",
+    "description": "MQTT QoS level for outgoing telemetry and write responses.",
+    "description_zh": "对外发布遥测与写入回执使用的 MQTT 服务质量等级。",
+    "type": "map",
+    "attribute": "optional",
+    "default": 0,
+    "valid": {
+      "map": [
+        { "key": "QoS 0", "value": 0 },
+        { "key": "QoS 1", "value": 1 }
+      ]
+    }
+  },
+  "format": {
+    "name": "Upload Format",
+    "name_zh": "上报数据格式",
+    "description": "Payload encoding format sent to AWS IoT Core: values-format splits values and errors into objects; tags-format outputs a tag array.",
+    "description_zh": "上报至 AWS IoT Core 的 JSON 编码格式：values-format 拆分为 values 与 errors 对象；tags-format 输出点位数组。",
+    "attribute": "required",
+    "type": "map",
+    "default": 0,
+    "valid": {
+      "map": [
+        { "key": "values-format", "value": 0 },
+        { "key": "tags-format", "value": 1 }
+      ]
+    }
+  },
+  "write-req-topic": {
+    "name": "Write Request Topic",
+    "name_zh": "写请求主题",
+    "description": "MQTT topic subscribed on AWS IoT Core to receive downlink write requests.",
+    "description_zh": "在 AWS IoT Core 订阅的下行点位写入请求主题。",
+    "attribute": "required",
+    "type": "string",
+    "default": "gateway/${random_str}/write/req",
+    "valid": { "length": 255 }
+  },
+  "write-resp-topic": {
+    "name": "Write Response Topic",
+    "name_zh": "写响应主题",
+    "description": "MQTT topic used to return downlink write execution results to AWS IoT Core.",
+    "description_zh": "向 AWS IoT Core 返回下行写入执行结果的主题。",
+    "attribute": "required",
+    "type": "string",
+    "default": "gateway/${random_str}/write/resp",
+    "valid": { "length": 255 }
+  },
+  "offline-cache": {
+    "name": "Offline Data Caching",
+    "name_zh": "离线缓存",
+    "description": "Buffer outgoing payloads locally while offline and replay them in FIFO order on reconnect.",
+    "description_zh": "连接断开时本地缓存待发报文，重连后按先进先出顺序补发。",
+    "attribute": "optional",
+    "type": "bool",
+    "default": false,
+    "valid": {}
+  },
+  "cache-mem-size": {
+    "name": "Cache Memory Size (MB)",
+    "name_zh": "缓存内存大小（MB）",
+    "description": "Memory buffer cap in MB during outages (must not exceed disk cache limit).",
+    "description_zh": "离线期间内存缓冲上限（MB），不可超过磁盘缓存上限。",
+    "type": "int",
+    "attribute": "required",
+    "condition": { "field": "offline-cache", "value": true },
+    "valid": { "min": 1, "max": 1024 }
+  },
+  "cache-disk-size": {
+    "name": "Cache Disk Size (MB)",
+    "name_zh": "缓存磁盘大小（MB）",
+    "description": "Persistent disk buffer cap in MB during outages (must be >= memory cache limit).",
+    "description_zh": "离线期间本地磁盘缓存上限（MB），需不小于内存缓存上限。",
+    "type": "int",
+    "attribute": "required",
+    "condition": { "field": "offline-cache", "value": true },
+    "valid": { "min": 1, "max": 10240 }
+  },
+  "cache-sync-interval": {
+    "name": "Cache Sync Interval (MS)",
+    "name_zh": "缓存消息重传间隔（MS）",
+    "type": "int",
+    "attribute": "required",
+    "condition": { "field": "offline-cache", "value": true },
+    "default": 100,
+    "valid": { "min": 10, "max": 120000 }
+  },
+  "host": {
+    "name": "Device Data Endpoint",
+    "name_zh": "设备数据终端节点",
+    "description": "AWS IoT Core ATS device data endpoint hostname.",
+    "description_zh": "AWS IoT Core 分配的设备数据终端域名。",
+    "attribute": "required",
+    "type": "string",
+    "valid": { "length": 255 }
+  },
+  "port": {
+    "name": "MQTT Port",
+    "name_zh": "MQTT 端口",
+    "attribute": "required",
+    "condition": { "field": "invisible", "value": true },
+    "type": "int",
+    "default": 8883,
+    "valid": { "min": 1024, "max": 65535 }
+  },
+  "username": {
+    "name": "Username",
+    "name_zh": "用户名",
+    "attribute": "optional",
+    "condition": { "field": "invisible", "value": true },
+    "type": "string",
+    "default": "",
+    "valid": { "length": 255 }
+  },
+  "password": {
+    "name": "Password",
+    "name_zh": "密码",
+    "attribute": "optional",
+    "condition": { "field": "invisible", "value": true },
+    "type": "string",
+    "default": "",
+    "valid": { "length": 255 }
+  },
+  "ssl": {
+    "name": "SSL",
+    "name_zh": "SSL",
+    "description": "Enable TLS/SSL encryption (required by AWS IoT Core).",
+    "description_zh": "启用 TLS/SSL 加密连接（AWS IoT Core 默认强制开启）。",
+    "attribute": "optional",
+    "condition": { "field": "invisible", "value": true },
+    "type": "bool",
+    "default": true,
+    "valid": {}
+  },
+  "ca": {
+    "name": "Root CA Certificate",
+    "name_zh": "根 CA 证书",
+    "description": "Amazon Root CA certificate in PEM format.",
+    "description_zh": "PEM 格式的 Amazon 根 CA 证书。",
+    "attribute": "required",
+    "type": "file",
+    "condition": { "field": "ssl", "value": true },
+    "valid": { "length": 81960 }
+  },
+  "cert": {
+    "name": "Device Certificate",
+    "name_zh": "设备证书",
+    "description": "PEM-encoded X.509 device certificate bound to the AWS IoT Thing.",
+    "description_zh": "与 AWS IoT Thing 绑定的 PEM 格式 X.509 设备证书。",
+    "attribute": "optional",
+    "type": "file",
+    "condition": { "field": "ssl", "value": true },
+    "valid": { "length": 81960 }
+  },
+  "key": {
+    "name": "Private Key",
+    "name_zh": "私有密钥",
+    "description": "PEM-encoded private key paired with the device certificate.",
+    "description_zh": "与设备证书配对的 PEM 格式私钥。",
+    "attribute": "optional",
+    "type": "file",
+    "condition": { "field": "ssl", "value": true },
+    "valid": { "length": 81960 }
+  }
+}

@@ -1,0 +1,213 @@
+{
+	"client-id": {
+		"name": "Client ID",
+		"name_zh": "客户端 ID",
+		"type": "string",
+		"attribute": "required",
+		"default": "nb_spb_${random_str}",
+		"valid": {
+			"length": 255
+		}
+	},
+	"group-id": {
+		"name": "Group ID",
+		"name_zh": "组 ID",
+		"description": "Sparkplug B top-level logical Group ID (cannot contain '/', '+', or '#').",
+		"description_zh": "Sparkplug B 顶级逻辑分组 ID（如工厂或车间名，不能包含 /、+、#）。",
+		"type": "string",
+		"attribute": "required",
+		"default": "group1",
+		"valid": {
+			"length": 128
+		}
+	},
+	"node-id": {
+		"name": "Node ID",
+		"name_zh": "节点 ID",
+		"description": "Sparkplug B Edge Node ID (cannot contain '/', '+', or '#').",
+		"description_zh": "Sparkplug B 边缘节点唯一标识（不能包含 /、+、#）。",
+		"type": "string",
+		"attribute": "required",
+		"default": "node1",
+		"valid": {
+			"length": 128
+		}
+	},
+	"primary-host-id": {
+		"name": "Primary Host ID",
+		"name_zh": "主应用 ID",
+		"description": "Optional Sparkplug B 3.0 Primary Host ID to watch STATE messages.",
+		"description_zh": "可选的 Sparkplug B 3.0 主应用 ID，配置后将监听其在线 STATE 状态。",
+		"type": "string",
+		"attribute": "optional",
+		"default": "",
+		"valid": {
+			"length": 128
+		}
+	},
+	"enable-alias": {
+		"name": "Enable Alias",
+		"name_zh": "启用别名",
+		"description": "Use numeric metric aliases in DDATA to reduce payload bandwidth.",
+		"description_zh": "开启后在 DBIRTH 中为点位分配整数别名，DDATA 仅传别名以大幅减少带宽。",
+		"type": "bool",
+		"attribute": "optional",
+		"default": false,
+		"valid": {}
+	},
+	"group-path": {
+		"name": "Group Path",
+		"name_zh": "组路径",
+		"description": "Include southbound group name as prefix in metric names ({group}/{tag}).",
+		"description_zh": "是否将采集组名作为 Metric 名称前缀（{group}/{tag}）。",
+		"type": "bool",
+		"attribute": "optional",
+		"default": true,
+		"valid": {}
+	},
+	"offline-cache": {
+		"name": "Offline Data Caching",
+		"name_zh": "离线缓存",
+		"description": "Cache DDATA messages when offline and sync as historical metrics upon reconnect.",
+		"description_zh": "离线缓存开关。连接断开时缓存 DDATA 消息，恢复后以历史数据补传。",
+		"type": "bool",
+		"attribute": "optional",
+		"default": false,
+		"valid": {}
+	},
+	"cache-mem-size": {
+		"name": "Cache Memory Size (MB)",
+		"name_zh": "缓存内存大小（MB）",
+		"type": "int",
+		"attribute": "required",
+		"condition": {
+			"field": "offline-cache",
+			"value": true
+		},
+		"default": 8,
+		"valid": {
+			"min": 1,
+			"max": 1024
+		}
+	},
+	"cache-disk-size": {
+		"name": "Cache Disk Size (MB)",
+		"name_zh": "缓存磁盘大小（MB）",
+		"type": "int",
+		"attribute": "required",
+		"condition": {
+			"field": "offline-cache",
+			"value": true
+		},
+		"default": 64,
+		"valid": {
+			"min": 1,
+			"max": 10240
+		}
+	},
+	"cache-sync-interval": {
+		"name": "Cache Sync Interval (MS)",
+		"name_zh": "缓存消息重传间隔（MS）",
+		"type": "int",
+		"attribute": "required",
+		"condition": {
+			"field": "offline-cache",
+			"value": true
+		},
+		"default": 100,
+		"valid": {
+			"min": 10,
+			"max": 120000
+		}
+	},
+	"host": {
+		"name": "Broker Host",
+		"name_zh": "服务器地址",
+		"attribute": "required",
+		"type": "string",
+		"default": "127.0.0.1",
+		"valid": {
+			"length": 255
+		}
+	},
+	"port": {
+		"name": "Broker Port",
+		"name_zh": "服务器端口",
+		"attribute": "required",
+		"type": "int",
+		"default": 1883,
+		"valid": {
+			"min": 1,
+			"max": 65535
+		}
+	},
+	"username": {
+		"name": "Username",
+		"name_zh": "用户名",
+		"attribute": "optional",
+		"type": "string",
+		"default": "",
+		"valid": {
+			"length": 255
+		}
+	},
+	"password": {
+		"name": "Password",
+		"name_zh": "密码",
+		"attribute": "optional",
+		"type": "string",
+		"default": "",
+		"valid": {
+			"length": 255
+		}
+	},
+	"ssl": {
+		"name": "SSL",
+		"name_zh": "SSL",
+		"description": "Enable SSL/TLS connection to MQTT Broker.",
+		"description_zh": "是否启用 SSL/TLS 加密连接。",
+		"attribute": "optional",
+		"type": "bool",
+		"default": false,
+		"valid": {}
+	},
+	"ca": {
+		"name": "CA",
+		"name_zh": "CA 证书",
+		"attribute": "required",
+		"type": "file",
+		"condition": {
+			"field": "ssl",
+			"value": true
+		},
+		"valid": {
+			"length": 81960
+		}
+	},
+	"cert": {
+		"name": "Client Cert",
+		"name_zh": "客户端证书",
+		"attribute": "optional",
+		"type": "file",
+		"condition": {
+			"field": "ssl",
+			"value": true
+		},
+		"valid": {
+			"length": 81960
+		}
+	},
+	"key": {
+		"name": "Client Private Key",
+		"name_zh": "客户端私钥",
+		"attribute": "optional",
+		"type": "file",
+		"condition": {
+			"field": "ssl",
+			"value": true
+		},
+		"valid": {
+			"length": 81960
+		}
+	}
+}

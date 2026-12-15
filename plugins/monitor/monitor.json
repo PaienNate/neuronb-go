@@ -1,0 +1,169 @@
+{
+  "client-id": {
+    "name": "Client ID",
+    "name_zh": "客户端 ID",
+    "description": "Unique identifier for the monitoring MQTT client session.",
+    "description_zh": "监控客户端连接 Broker 使用的唯一标识。",
+    "type": "string",
+    "attribute": "required",
+    "default": "nb_monitor_${random_str}",
+    "valid": {
+      "length": 255
+    }
+  },
+  "event-topic-prefix": {
+    "name": "Event Topic Prefix",
+    "name_zh": "事件主题前缀",
+    "description": "Base MQTT topic prefix under which configuration audit events are published.",
+    "description_zh": "配置变更审计事件发布使用的基础 MQTT 主题前缀。",
+    "type": "string",
+    "attribute": "required",
+    "default": "/gateway/monitor/${random_str}",
+    "valid": {
+      "length": 255
+    }
+  },
+  "heartbeat-interval": {
+    "name": "Heartbeat Interval",
+    "name_zh": "心跳间隔",
+    "description": "Periodic node status heartbeat interval in seconds; set to 0 to disable.",
+    "description_zh": "节点状态周期心跳间隔（秒），设为 0 表示关闭心跳上报。",
+    "attribute": "required",
+    "type": "int",
+    "default": 0,
+    "valid": {
+      "min": 0
+    }
+  },
+  "heartbeat-topic": {
+    "name": "Heartbeat Topic",
+    "name_zh": "心跳主题",
+    "description": "Target MQTT topic for periodic node status heartbeat payloads.",
+    "description_zh": "定期上报全节点运行状态心跳的目标 MQTT 主题。",
+    "type": "string",
+    "attribute": "required",
+    "default": "/gateway/heartbeat/${random_str}",
+    "valid": {
+      "length": 255
+    }
+  },
+  "host": {
+    "name": "Broker Host",
+    "name_zh": "服务器地址",
+    "description": "Hostname or IP address of the target MQTT broker.",
+    "description_zh": "目标 MQTT Broker 的域名或 IP 地址。",
+    "attribute": "required",
+    "type": "string",
+    "default": "127.0.0.1",
+    "valid": {
+      "length": 255
+    }
+  },
+  "port": {
+    "name": "Broker Port",
+    "name_zh": "服务器端口",
+    "description": "TCP port of the target MQTT broker.",
+    "description_zh": "目标 MQTT Broker 的监听端口。",
+    "attribute": "required",
+    "type": "int",
+    "default": 1883,
+    "valid": {
+      "min": 1024,
+      "max": 65535
+    }
+  },
+  "username": {
+    "name": "Username",
+    "name_zh": "用户名",
+    "description": "Optional username for MQTT broker authentication.",
+    "description_zh": "连接 MQTT Broker 使用的认证用户名（可选）。",
+    "attribute": "optional",
+    "type": "string",
+    "default": "",
+    "valid": {
+      "length": 255
+    }
+  },
+  "password": {
+    "name": "Password",
+    "name_zh": "密码",
+    "description": "Optional password for MQTT broker authentication.",
+    "description_zh": "连接 MQTT Broker 使用的认证密码（可选）。",
+    "attribute": "optional",
+    "type": "string",
+    "default": "",
+    "valid": {
+      "length": 255
+    }
+  },
+  "ssl": {
+    "name": "SSL",
+    "name_zh": "SSL",
+    "description": "Enable TLS/SSL encryption for the MQTT connection.",
+    "description_zh": "是否开启 TLS/SSL 加密连接。",
+    "attribute": "optional",
+    "type": "bool",
+    "default": false,
+    "valid": {}
+  },
+  "ca": {
+    "name": "CA",
+    "name_zh": "CA 证书",
+    "description": "PEM-encoded CA certificate used to verify the broker server certificate.",
+    "description_zh": "用于校验服务端证书的 PEM 格式 CA 根证书。",
+    "attribute": "required",
+    "type": "file",
+    "condition": {
+      "field": "ssl",
+      "value": true
+    },
+    "valid": {
+      "length": 81960
+    }
+  },
+  "cert": {
+    "name": "Client Cert",
+    "name_zh": "客户端证书",
+    "description": "PEM-encoded client certificate for mutual TLS authentication.",
+    "description_zh": "启用双向 TLS 认证时提供的客户端证书。",
+    "attribute": "optional",
+    "type": "file",
+    "condition": {
+      "field": "ssl",
+      "value": true
+    },
+    "valid": {
+      "length": 81960
+    }
+  },
+  "key": {
+    "name": "Client Private Key",
+    "name_zh": "客户端私钥",
+    "description": "PEM-encoded client private key matching the client certificate.",
+    "description_zh": "与客户端证书配对的私钥文件。",
+    "attribute": "optional",
+    "type": "file",
+    "condition": {
+      "field": "ssl",
+      "value": true
+    },
+    "valid": {
+      "length": 81960
+    }
+  },
+  "keypass": {
+    "name": "Client Private Key Password",
+    "name_zh": "客户端私钥密码",
+    "description": "Optional passphrase for decrypting an encrypted client private key.",
+    "description_zh": "当客户端私钥已加密时用于解密的口令（可选）。",
+    "attribute": "optional",
+    "type": "string",
+    "condition": {
+      "field": "ssl",
+      "value": true
+    },
+    "valid": {
+      "length": 255
+    }
+  }
+}

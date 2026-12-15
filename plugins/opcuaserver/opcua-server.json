@@ -1,0 +1,157 @@
+{
+	"host": {
+		"name": "Host",
+		"name_zh": "主机",
+		"description": "IP address bound by the OPC UA Server. Use actual LAN IP or 0.0.0.0 for external SCADA access.",
+		"description_zh": "OPC UA 服务器监听的主机 IP。默认 127.0.0.1 仅限本机访问，外部 SCADA 连接请填本机局域网 IP 或 0.0.0.0。",
+		"attribute": "required",
+		"type": "string",
+		"default": "127.0.0.1",
+		"valid": {
+			"length": 255
+		}
+	},
+	"port": {
+		"name": "Port",
+		"name_zh": "端口号",
+		"description": "TCP port bound by the OPC UA Server (default 4840).",
+		"description_zh": "OPC UA 服务器监听的 TCP 端口号（默认 4840）。",
+		"attribute": "required",
+		"type": "int",
+		"default": 4840,
+		"valid": {
+			"min": 1,
+			"max": 65535
+		}
+	},
+	"security-policy": {
+		"name": "Security Policy",
+		"name_zh": "安全策略",
+		"description": "OPC UA security policy offered by the server endpoint.",
+		"description_zh": "OPC UA 服务端安全策略，生产环境推荐使用 Basic256Sha256 或更高强度策略。",
+		"attribute": "required",
+		"type": "map",
+		"default": 0,
+		"valid": {
+			"map": [
+				{
+					"key": "None",
+					"value": 0
+				},
+				{
+					"key": "Basic256Sha256",
+					"value": 1
+				},
+				{
+					"key": "Aes128_Sha256_RsaOaep",
+					"value": 2
+				},
+				{
+					"key": "Aes256_Sha256_RsaPss",
+					"value": 3
+				},
+				{
+					"key": "ECC_nistP256",
+					"value": 4
+				}
+			]
+		}
+	},
+	"security-mode": {
+		"name": "Security Mode",
+		"name_zh": "消息安全模式",
+		"description": "Message security mode when Security Policy is not None.",
+		"description_zh": "当安全策略非 None 时生效的消息保护模式（签名 / 签名并加密）。",
+		"attribute": "optional",
+		"type": "map",
+		"default": 2,
+		"valid": {
+			"map": [
+				{
+					"key": "Sign",
+					"value": 1
+				},
+				{
+					"key": "SignAndEncrypt",
+					"value": 2
+				}
+			]
+		}
+	},
+	"allow-anonymous": {
+		"name": "Allow Anonymous",
+		"name_zh": "允许匿名访问",
+		"description": "Allow anonymous OPC UA client sessions. Disable to require username/password.",
+		"description_zh": "是否允许客户端匿名连接。关闭后必须使用下方配置的用户名与密码登录。",
+		"attribute": "optional",
+		"type": "bool",
+		"default": true,
+		"valid": {}
+	},
+	"users": {
+		"name": "Users (JSON)",
+		"name_zh": "认证用户列表 (JSON)",
+		"description": "JSON array of username/password credentials, e.g. [{\"username\":\"admin\",\"password\":\"123456\"}].",
+		"description_zh": "用户名密码认证列表（JSON 数组），例如 [{\"username\":\"admin\",\"password\":\"123456\"}]。",
+		"attribute": "optional",
+		"type": "json",
+		"default": "[]",
+		"valid": {
+			"length": 16384
+		}
+	},
+	"server-cert": {
+		"name": "Server Certificate",
+		"name_zh": "服务器证书",
+		"description": "Server certificate in PEM format (auto-generated self-signed if empty).",
+		"description_zh": "PEM 格式服务器端证书（留空时首次启动自动生成自签名证书）。",
+		"attribute": "optional",
+		"type": "file",
+		"valid": {
+			"length": 81960
+		}
+	},
+	"server-key": {
+		"name": "Server Private Key",
+		"name_zh": "服务器私钥",
+		"description": "Server private key in PEM format.",
+		"description_zh": "PEM 格式服务器端私钥。",
+		"attribute": "optional",
+		"type": "file",
+		"valid": {
+			"length": 81960
+		}
+	},
+	"trusted-ca": {
+		"name": "Trusted CA Certificate",
+		"name_zh": "受信任的 CA 证书",
+		"description": "Trusted CA certificate in PEM format for verifying client certificates.",
+		"description_zh": "PEM 格式受信任的 CA 根证书。",
+		"attribute": "optional",
+		"type": "file",
+		"valid": {
+			"length": 81960
+		}
+	},
+	"trusted-client-cert": {
+		"name": "Trusted Client Certificate",
+		"name_zh": "受信任的客户端证书",
+		"description": "Trusted client certificate in PEM format for mutual authentication.",
+		"description_zh": "PEM 格式受信任的客户端证书，用于开启双向证书认证。",
+		"attribute": "optional",
+		"type": "file",
+		"valid": {
+			"length": 81960
+		}
+	},
+	"auto-accept-cert": {
+		"name": "Auto Accept Client Certificates",
+		"name_zh": "自动信任客户端证书",
+		"description": "Automatically trust unknown client certificates (testing only; keep false in production).",
+		"description_zh": "自动信任未知客户端证书（仅建议调试阶段开启，生产环境请关闭）。",
+		"attribute": "optional",
+		"type": "bool",
+		"default": false,
+		"valid": {}
+	}
+}

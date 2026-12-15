@@ -1,0 +1,2557 @@
+{
+  "components": {
+    "schemas": {
+      "AppMetricsResponseBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/AppMetricsResponseBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/MetricPoint"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/MetricItem"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "node": {
+            "type": "string"
+          },
+          "recent_messages": {
+            "items": {
+              "$ref": "#/components/schemas/RecentMessage"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "node",
+          "metrics",
+          "history",
+          "recent_messages"
+        ],
+        "type": "object"
+      },
+      "AppSettingResponseBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/AppSettingResponseBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "configured": {
+            "type": "boolean"
+          },
+          "node": {
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": {},
+            "type": "object"
+          }
+        },
+        "required": [
+          "node",
+          "configured",
+          "params"
+        ],
+        "type": "object"
+      },
+      "AppStatesResponseBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/AppStatesResponseBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "states": {
+            "items": {
+              "$ref": "#/components/schemas/NodeStateSnapshot"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "states"
+        ],
+        "type": "object"
+      },
+      "AppsResponseBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/AppsResponseBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/NodeInfo"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "nodes"
+        ],
+        "type": "object"
+      },
+      "BatchSubscriptionItem": {
+        "additionalProperties": false,
+        "properties": {
+          "group": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "params": {
+            "$ref": "#/components/schemas/SubscriptionParams"
+          },
+          "source": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "group"
+        ],
+        "type": "object"
+      },
+      "BatchSubscriptionsInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/BatchSubscriptionsInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/BatchSubscriptionItem"
+            },
+            "minItems": 1,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "groups"
+        ],
+        "type": "object"
+      },
+      "ControlAppInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/ControlAppInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "cmd": {
+            "description": "Control action: start or stop",
+            "enum": [
+              "start",
+              "stop"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "cmd"
+        ],
+        "type": "object"
+      },
+      "CreateAppInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/CreateAppInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "name": {
+            "description": "Northbound application name",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "plugin": {
+            "description": "Registered northbound plugin name",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "plugin"
+        ],
+        "type": "object"
+      },
+      "ErrorDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "location": {
+            "description": "Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id'",
+            "type": "string"
+          },
+          "message": {
+            "description": "Error message text",
+            "type": "string"
+          },
+          "value": {
+            "description": "The value at the given location"
+          }
+        },
+        "type": "object"
+      },
+      "ErrorModel": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/ErrorModel.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "detail": {
+            "description": "A human-readable explanation specific to this occurrence of the problem.",
+            "examples": [
+              "Property foo is required but is missing."
+            ],
+            "type": "string"
+          },
+          "errors": {
+            "description": "Optional list of individual error details",
+            "items": {
+              "$ref": "#/components/schemas/ErrorDetail"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "instance": {
+            "description": "A URI reference that identifies the specific occurrence of the problem.",
+            "examples": [
+              "https://example.com/error-log/abc123"
+            ],
+            "format": "uri",
+            "type": "string"
+          },
+          "status": {
+            "description": "HTTP status code",
+            "examples": [
+              400
+            ],
+            "format": "int64",
+            "type": "integer"
+          },
+          "title": {
+            "description": "A short, human-readable summary of the problem type. This value should not change between occurrences of the error.",
+            "examples": [
+              "Bad Request"
+            ],
+            "type": "string"
+          },
+          "type": {
+            "default": "about:blank",
+            "description": "A URI reference to human-readable documentation for the error.",
+            "examples": [
+              "https://example.com/errors/example"
+            ],
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "LogLevelInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/LogLevelInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "level": {
+            "default": "debug",
+            "enum": [
+              "debug",
+              "info",
+              "notice",
+              "warn",
+              "error"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "level"
+        ],
+        "type": "object"
+      },
+      "MetricItem": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "value": {}
+        },
+        "required": [
+          "key",
+          "label",
+          "value"
+        ],
+        "type": "object"
+      },
+      "MetricPoint": {
+        "additionalProperties": false,
+        "properties": {
+          "byte_rate": {
+            "format": "double",
+            "type": "number"
+          },
+          "cached_msgs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "err_rate": {
+            "format": "double",
+            "type": "number"
+          },
+          "msg_rate": {
+            "format": "double",
+            "type": "number"
+          },
+          "timestamp": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "total_bytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "total_errs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "total_msgs": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "timestamp",
+          "msg_rate",
+          "err_rate",
+          "byte_rate",
+          "cached_msgs",
+          "total_msgs",
+          "total_errs",
+          "total_bytes"
+        ],
+        "type": "object"
+      },
+      "NodeInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/NodeInfo.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "link": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "log_level": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "plugin": {
+            "type": "string"
+          },
+          "plugin_kind": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "running": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "schema_name": {
+            "type": "string"
+          },
+          "single": {
+            "type": "boolean"
+          },
+          "subscription_count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "supports_batch_sub": {
+            "type": "boolean"
+          },
+          "supports_topic": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "plugin",
+          "schema_name",
+          "plugin_kind",
+          "single",
+          "running",
+          "link",
+          "log_level",
+          "supports_topic",
+          "supports_batch_sub",
+          "subscription_count"
+        ],
+        "type": "object"
+      },
+      "NodeStateSnapshot": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/NodeStateSnapshot.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "link": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "node": {
+            "type": "string"
+          },
+          "running": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "node",
+          "running",
+          "link"
+        ],
+        "type": "object"
+      },
+      "PluginMeta": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "description_zh": {
+            "type": "string"
+          },
+          "kind": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "schema_name": {
+            "type": "string"
+          },
+          "single": {
+            "type": "boolean"
+          },
+          "single_name": {
+            "type": "string"
+          },
+          "supports_batch_sub": {
+            "type": "boolean"
+          },
+          "supports_topic": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "schema_name",
+          "description",
+          "description_zh",
+          "kind",
+          "single",
+          "supports_topic",
+          "supports_batch_sub"
+        ],
+        "type": "object"
+      },
+      "PluginsResponseBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/PluginsResponseBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "plugins": {
+            "items": {
+              "$ref": "#/components/schemas/PluginMeta"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "plugins"
+        ],
+        "type": "object"
+      },
+      "ReadPaginateMeta": {
+        "additionalProperties": false,
+        "properties": {
+          "current_page": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "page_size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "current_page",
+          "page_size",
+          "total"
+        ],
+        "type": "object"
+      },
+      "ReadTagItem": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "metas": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "name": {
+            "type": "string"
+          },
+          "value": {}
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "ReadTagsInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/ReadTagsInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "desc": {
+            "description": "Optional substring filter on tag metadata description",
+            "type": "string"
+          },
+          "group": {
+            "description": "Upstream group name",
+            "minLength": 1,
+            "type": "string"
+          },
+          "name": {
+            "description": "Optional substring filter on tag name",
+            "type": "string"
+          },
+          "node": {
+            "description": "Upstream source / device name",
+            "minLength": 1,
+            "type": "string"
+          },
+          "sync": {
+            "description": "Accepted for Neuron API compatibility",
+            "type": "boolean"
+          },
+          "tags": {
+            "description": "Optional exact tag name whitelist",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "node",
+          "group"
+        ],
+        "type": "object"
+      },
+      "ReadTagsPaginateInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/ReadTagsPaginateInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "current_page": {
+            "default": 1,
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "desc": {
+            "description": "Optional substring filter on tag metadata description",
+            "type": "string"
+          },
+          "group": {
+            "description": "Upstream group name",
+            "minLength": 1,
+            "type": "string"
+          },
+          "is_error": {
+            "description": "When true, return only errored tags",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Optional substring filter on tag name",
+            "type": "string"
+          },
+          "node": {
+            "description": "Upstream source / device name",
+            "minLength": 1,
+            "type": "string"
+          },
+          "page_size": {
+            "default": 50,
+            "format": "int64",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "sync": {
+            "description": "Accepted for Neuron API compatibility",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "node",
+          "group"
+        ],
+        "type": "object"
+      },
+      "ReadTagsPaginateResponseBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/ReadTagsPaginateResponseBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ReadPaginateMeta"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/ReadTagItem"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "meta",
+          "tags"
+        ],
+        "type": "object"
+      },
+      "ReadTagsResponseBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/ReadTagsResponseBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/ReadTagItem"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "tags"
+        ],
+        "type": "object"
+      },
+      "RecentMessage": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "payload": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "target": {
+            "type": "string"
+          },
+          "timestamp": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "timestamp",
+          "target",
+          "payload",
+          "size"
+        ],
+        "type": "object"
+      },
+      "RenameAppInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/RenameAppInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "new_name": {
+            "description": "New application name",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "new_name"
+        ],
+        "type": "object"
+      },
+      "SaveAppSettingInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/SaveAppSettingInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": {},
+            "description": "Plugin configuration parameters",
+            "type": "object"
+          }
+        },
+        "required": [
+          "params"
+        ],
+        "type": "object"
+      },
+      "SaveAppSettingResponseBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/SaveAppSettingResponseBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "running": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "saved": {
+            "type": "boolean"
+          },
+          "warning": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "saved",
+          "running"
+        ],
+        "type": "object"
+      },
+      "SchemaCondition": {
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "regex": {
+            "type": "string"
+          },
+          "value": {},
+          "values": {
+            "items": {},
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "field"
+        ],
+        "type": "object"
+      },
+      "SchemaField": {
+        "additionalProperties": false,
+        "properties": {
+          "attribute": {
+            "type": "string"
+          },
+          "condition": {
+            "$ref": "#/components/schemas/SchemaCondition"
+          },
+          "default": {},
+          "description": {
+            "type": "string"
+          },
+          "description_zh": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "name_zh": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "valid": {
+            "$ref": "#/components/schemas/SchemaValid"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "attribute",
+          "type",
+          "valid"
+        ],
+        "type": "object"
+      },
+      "SchemaMapOption": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "value": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "value"
+        ],
+        "type": "object"
+      },
+      "SchemaResponseBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/SchemaResponseBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/SchemaField"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "schema_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema_name",
+          "fields"
+        ],
+        "type": "object"
+      },
+      "SchemaValid": {
+        "additionalProperties": false,
+        "properties": {
+          "length": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "map": {
+            "items": {
+              "$ref": "#/components/schemas/SchemaMapOption"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "max": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "max_length": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "min": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "min_length": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "regex": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SourceGroupsResponseBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/SourceGroupsResponseBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "groups": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "groups"
+        ],
+        "type": "object"
+      },
+      "SourceMeta": {
+        "additionalProperties": false,
+        "properties": {
+          "groups": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "link": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "properties": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "running": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "groups"
+        ],
+        "type": "object"
+      },
+      "SourcesResponseBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/SourcesResponseBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceMeta"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "sources"
+        ],
+        "type": "object"
+      },
+      "Subscription": {
+        "additionalProperties": false,
+        "properties": {
+          "app": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          },
+          "params": {
+            "$ref": "#/components/schemas/SubscriptionParams"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "app",
+          "source",
+          "group"
+        ],
+        "type": "object"
+      },
+      "SubscriptionInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/SubscriptionInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "group": {
+            "description": "Upstream group name",
+            "minLength": 1,
+            "type": "string"
+          },
+          "params": {
+            "$ref": "#/components/schemas/SubscriptionParams"
+          },
+          "source": {
+            "description": "Upstream source name",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "group"
+        ],
+        "type": "object"
+      },
+      "SubscriptionParams": {
+        "additionalProperties": false,
+        "properties": {
+          "static_tags": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "topic": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SubscriptionsResponseBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/SubscriptionsResponseBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/Subscription"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "groups"
+        ],
+        "type": "object"
+      },
+      "WriteGroupTagsBlock": {
+        "additionalProperties": false,
+        "properties": {
+          "group": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/WriteTagPair"
+            },
+            "minItems": 1,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "group",
+          "tags"
+        ],
+        "type": "object"
+      },
+      "WriteGroupTagsInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/WriteGroupTagsInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/WriteGroupTagsBlock"
+            },
+            "minItems": 1,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "node": {
+            "description": "Target source / device name",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "node",
+          "groups"
+        ],
+        "type": "object"
+      },
+      "WriteGroupTagsResponseBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/WriteGroupTagsResponseBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "error": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/WriteTagResultItem"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "error",
+          "results"
+        ],
+        "type": "object"
+      },
+      "WriteTagInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/WriteTagInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "group": {
+            "description": "Target group name",
+            "minLength": 1,
+            "type": "string"
+          },
+          "node": {
+            "description": "Target source / device name",
+            "minLength": 1,
+            "type": "string"
+          },
+          "tag": {
+            "description": "Target tag name",
+            "minLength": 1,
+            "type": "string"
+          },
+          "value": {
+            "description": "Value to write"
+          }
+        },
+        "required": [
+          "node",
+          "group",
+          "tag",
+          "value"
+        ],
+        "type": "object"
+      },
+      "WriteTagPair": {
+        "additionalProperties": false,
+        "properties": {
+          "tag": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "value": {}
+        },
+        "required": [
+          "tag",
+          "value"
+        ],
+        "type": "object"
+      },
+      "WriteTagResponseBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/WriteTagResponseBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "error": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      },
+      "WriteTagResultItem": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "group": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "tag": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tag",
+          "error"
+        ],
+        "type": "object"
+      },
+      "WriteTagsInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/WriteTagsInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "group": {
+            "description": "Target group name",
+            "minLength": 1,
+            "type": "string"
+          },
+          "node": {
+            "description": "Target source / device name",
+            "minLength": 1,
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/WriteTagPair"
+            },
+            "minItems": 1,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "node",
+          "group",
+          "tags"
+        ],
+        "type": "object"
+      },
+      "WriteTagsResponseBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/WriteTagsResponseBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "error": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/WriteTagResultItem"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "error",
+          "tags"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Neuron-compatible Northbound management \u0026 distribution API",
+    "title": "Northbound Kit API",
+    "version": "1.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/apps": {
+      "get": {
+        "operationId": "listApps",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppsResponseBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List all northbound application nodes",
+        "tags": [
+          "Apps"
+        ]
+      },
+      "post": {
+        "operationId": "createApp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAppInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NodeInfo"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Create a new northbound application node",
+        "tags": [
+          "Apps"
+        ]
+      }
+    },
+    "/api/v1/apps/states": {
+      "get": {
+        "operationId": "listAppStates",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppStatesResponseBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get live running and link state for all northbound apps",
+        "tags": [
+          "Apps"
+        ]
+      }
+    },
+    "/api/v1/apps/{name}": {
+      "delete": {
+        "operationId": "deleteApp",
+        "parameters": [
+          {
+            "description": "Application name",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "Application name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete a northbound application node",
+        "tags": [
+          "Apps"
+        ]
+      },
+      "put": {
+        "operationId": "renameApp",
+        "parameters": [
+          {
+            "description": "Current application name",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "Current application name",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameAppInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NodeInfo"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Rename a northbound application node",
+        "tags": [
+          "Apps"
+        ]
+      }
+    },
+    "/api/v1/apps/{name}/control": {
+      "post": {
+        "operationId": "controlApp",
+        "parameters": [
+          {
+            "description": "Application name",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "Application name",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ControlAppInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NodeStateSnapshot"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Start or stop a northbound application node",
+        "tags": [
+          "Apps"
+        ]
+      }
+    },
+    "/api/v1/apps/{name}/log-level": {
+      "put": {
+        "operationId": "updateAppLogLevel",
+        "parameters": [
+          {
+            "description": "Application name",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "Application name",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogLevelInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Update log level for a northbound app",
+        "tags": [
+          "Apps"
+        ]
+      }
+    },
+    "/api/v1/apps/{name}/metrics": {
+      "get": {
+        "operationId": "getAppMetrics",
+        "parameters": [
+          {
+            "description": "Application name",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "Application name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppMetricsResponseBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get live statistics metrics and recent outgoing payloads for a northbound app",
+        "tags": [
+          "Apps"
+        ]
+      }
+    },
+    "/api/v1/apps/{name}/setting": {
+      "get": {
+        "operationId": "getAppSetting",
+        "parameters": [
+          {
+            "description": "Application name",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "Application name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppSettingResponseBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get current configuration parameters of a northbound app",
+        "tags": [
+          "Apps"
+        ]
+      },
+      "put": {
+        "operationId": "saveAppSetting",
+        "parameters": [
+          {
+            "description": "Application name",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "Application name",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveAppSettingInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveAppSettingResponseBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Save and apply configuration parameters for a northbound app",
+        "tags": [
+          "Apps"
+        ]
+      }
+    },
+    "/api/v1/apps/{name}/subscriptions": {
+      "delete": {
+        "operationId": "deleteSubscription",
+        "parameters": [
+          {
+            "description": "Application name",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "Application name",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Upstream source name",
+            "explode": false,
+            "in": "query",
+            "name": "source",
+            "required": true,
+            "schema": {
+              "description": "Upstream source name",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Upstream group name",
+            "explode": false,
+            "in": "query",
+            "name": "group",
+            "required": true,
+            "schema": {
+              "description": "Upstream group name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Unsubscribe a northbound app from an upstream source/group",
+        "tags": [
+          "Subscriptions"
+        ]
+      },
+      "get": {
+        "operationId": "listSubscriptions",
+        "parameters": [
+          {
+            "description": "Application name",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "Application name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionsResponseBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List subscribed upstream source/groups for a northbound app",
+        "tags": [
+          "Subscriptions"
+        ]
+      },
+      "post": {
+        "operationId": "addSubscription",
+        "parameters": [
+          {
+            "description": "Application name",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "Application name",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscriptionInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Subscribe a northbound app to an upstream source/group",
+        "tags": [
+          "Subscriptions"
+        ]
+      },
+      "put": {
+        "operationId": "updateSubscription",
+        "parameters": [
+          {
+            "description": "Application name",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "Application name",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscriptionInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Update subscription parameters (e.g. MQTT topic)",
+        "tags": [
+          "Subscriptions"
+        ]
+      }
+    },
+    "/api/v1/apps/{name}/subscriptions/all": {
+      "delete": {
+        "operationId": "clearSubscriptions",
+        "parameters": [
+          {
+            "description": "Application name",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "Application name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Clear all subscriptions for a northbound app",
+        "tags": [
+          "Subscriptions"
+        ]
+      }
+    },
+    "/api/v1/apps/{name}/subscriptions/batch": {
+      "post": {
+        "operationId": "batchAddSubscriptions",
+        "parameters": [
+          {
+            "description": "Application name",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "Application name",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchSubscriptionsInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Batch subscribe a northbound app to multiple upstream source/groups",
+        "tags": [
+          "Subscriptions"
+        ]
+      }
+    },
+    "/api/v1/plugins": {
+      "get": {
+        "operationId": "listPlugins",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PluginsResponseBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List registered northbound plugins",
+        "tags": [
+          "Plugins"
+        ]
+      }
+    },
+    "/api/v1/schemas/{name}": {
+      "get": {
+        "operationId": "getPluginSchema",
+        "parameters": [
+          {
+            "description": "Plugin name or schema name (e.g. mqtt, kafka)",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "Plugin name or schema name (e.g. mqtt, kafka)",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchemaResponseBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get ordered JSON schema for a northbound plugin",
+        "tags": [
+          "Plugins"
+        ]
+      }
+    },
+    "/api/v1/sources": {
+      "get": {
+        "operationId": "listSources",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcesResponseBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List registered upstream real-time sources and groups",
+        "tags": [
+          "Sources"
+        ]
+      }
+    },
+    "/api/v1/sources/{source}/groups": {
+      "get": {
+        "operationId": "listSourceGroups",
+        "parameters": [
+          {
+            "description": "Upstream source name",
+            "in": "path",
+            "name": "source",
+            "required": true,
+            "schema": {
+              "description": "Upstream source name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceGroupsResponseBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List available groups for a given upstream source",
+        "tags": [
+          "Sources"
+        ]
+      }
+    },
+    "/api/v2/read": {
+      "post": {
+        "operationId": "readTags",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadTagsInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadTagsResponseBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read latest tag values for an upstream source/group (Neuron HTTP API compatible)",
+        "tags": [
+          "Read / Write"
+        ]
+      }
+    },
+    "/api/v2/read/paginate": {
+      "post": {
+        "operationId": "readTagsPaginate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadTagsPaginateInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadTagsPaginateResponseBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read latest tag values with pagination and filters (Neuron HTTP API compatible)",
+        "tags": [
+          "Read / Write"
+        ]
+      }
+    },
+    "/api/v2/write": {
+      "post": {
+        "operationId": "writeTag",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteTagInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteTagResponseBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Write a single tag value to an upstream source (Neuron HTTP API compatible)",
+        "tags": [
+          "Read / Write"
+        ]
+      }
+    },
+    "/api/v2/write/gtags": {
+      "post": {
+        "operationId": "writeGroupTags",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteGroupTagsInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteGroupTagsResponseBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Batch write tags across multiple groups of a source (Neuron HTTP API compatible)",
+        "tags": [
+          "Read / Write"
+        ]
+      }
+    },
+    "/api/v2/write/tags": {
+      "post": {
+        "operationId": "writeTags",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteTagsInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteTagsResponseBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Batch write multiple tags in the same group (Neuron HTTP API compatible)",
+        "tags": [
+          "Read / Write"
+        ]
+      }
+    }
+  }
+}
