@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { Operation } from '@element-plus/icons-vue'
+import { Operation, Monitor } from '@element-plus/icons-vue'
 
 const route = useRoute()
 
 const activeMenu = computed(() => {
+  if (route.path.startsWith('/monitoring/data')) {
+    return '/monitoring/data'
+  }
   if (route.path.startsWith('/configuration/plugin')) {
     return '/configuration/plugin'
   }
@@ -19,8 +22,22 @@ const activeMenu = computed(() => {
       class="side-nav"
       router
       :default-active="activeMenu"
-      :default-openeds="['/configuration']"
+      :default-openeds="['/monitoring', '/configuration']"
     >
+      <el-sub-menu index="/monitoring">
+        <template #title>
+          <div class="nav-item-content">
+            <el-icon class="nav-icon"><Monitor /></el-icon>
+            <span class="nav-label">{{ $t('monitoring.monitoring') }}</span>
+          </div>
+        </template>
+        <el-menu-item index="/monitoring/data" class="nav-item">
+          <div class="nav-item-content">
+            <span class="nav-label">{{ $t('monitoring.dataMonitoring') }}</span>
+          </div>
+        </el-menu-item>
+      </el-sub-menu>
+
       <el-sub-menu index="/configuration">
         <template #title>
           <div class="nav-item-content">

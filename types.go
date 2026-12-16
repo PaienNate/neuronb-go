@@ -77,6 +77,42 @@ func ParseTagWritableMeta(meta map[string]any) (writable bool, specified bool) {
 	return false, false
 }
 
+// ParseTagSubscribeMeta returns true when DataFrame.Metas[tag] marks the tag with
+// Neuron's subscribe-only (report-on-change) attribute (TagAttrSubscribe = 4 or "subscribe": true).
+func ParseTagSubscribeMeta(meta map[string]any) bool {
+	if len(meta) == 0 {
+		return false
+	}
+	if v, ok := meta["subscribe"]; ok {
+		if b, ok := v.(bool); ok && b {
+			return true
+		}
+	}
+	if v, ok := meta["attribute"]; ok {
+		switch n := v.(type) {
+		case TagAttribute:
+			return (n & TagAttrSubscribe) == TagAttrSubscribe
+		case int:
+			return (n & int(TagAttrSubscribe)) != 0
+		case int32:
+			return (n & int32(TagAttrSubscribe)) != 0
+		case int64:
+			return (n & int64(TagAttrSubscribe)) != 0
+		case uint:
+			return (n & uint(TagAttrSubscribe)) != 0
+		case uint8:
+			return (n & uint8(TagAttrSubscribe)) != 0
+		case uint32:
+			return (n & uint32(TagAttrSubscribe)) != 0
+		case uint64:
+			return (n & uint64(TagAttrSubscribe)) != 0
+		case float64:
+			return (int(n) & int(TagAttrSubscribe)) != 0
+		}
+	}
+	return false
+}
+
 // BackpressurePolicy controls what happens when a northbound app's buffer is full.
 type BackpressurePolicy int
 
@@ -225,6 +261,59 @@ type RecentMessage struct {
 	Payload   string `json:"payload"`
 	Size      int    `json:"size"`
 	Error     string `json:"error,omitempty"`
+}
+
+// ServerCertInfo describes an OPC UA server X.509 certificate.
+type ServerCertInfo struct {
+	AppName      string   `json:"app_name"`
+	CommonName   string   `json:"common_name"`
+	Subject      string   `json:"subject"`
+	Issuer       string   `json:"issuer"`
+	SerialNumber string   `json:"serial_number"`
+	Fingerprint  string   `json:"fingerprint"`
+	NotBefore    string   `json:"not_before"`
+	NotAfter     string   `json:"not_after"`
+	Valid        bool     `json:"valid"`
+	SANs         []string `json:"sans,omitempty"`
+}
+
+// ClientCertInfo describes an OPC UA client X.509 certificate in trusted (1) or rejected (0) store.
+type ClientCertInfo struct {
+	AppName      string `json:"app_name"`
+	CommonName   string `json:"common_name"`
+	Subject      string `json:"subject"`
+	Issuer       string `json:"issuer"`
+	SerialNumber string `json:"serial_number"`
+	Fingerprint  string `json:"fingerprint"`
+	NotBefore    string `json:"not_before"`
+	NotAfter     string `json:"not_after"`
+	Valid        bool   `json:"valid"`
+	TrustStatus  int    `json:"trust_status"` // 1 = trusted, 0 = rejected (pending trust)
+}
+
+// ExportedApp captures one northbound app's plugin, settings, running preference, and subscriptions.
+type ExportedApp struct {
+	Name          string         `json:"name"`
+	Plugin        string         `json:"plugin"`
+	Configured    bool           `json:"configured"`
+	Running       bool           `json:"running"`
+	LogLevel      string         `json:"log_level,omitempty"`
+	Params        map[string]any `json:"params,omitempty"`
+	Subscriptions []Subscription `json:"subscriptions,omitempty"`
+}
+
+// ExportAppsBundle is the portable JSON format for /api/v2/global/apps export & import.
+type ExportAppsBundle struct {
+	Version    string        `json:"version"`
+	ExportedAt string        `json:"exported_at"`
+	Apps       []ExportedApp `json:"apps"`
+}
+
+// ImportAppsResult summarizes the outcome of ImportApps.
+type ImportAppsResult struct {
+	Created  int      `json:"created"`
+	Updated  int      `json:"updated"`
+	Warnings []string `json:"warnings,omitempty"`
 }
 
 // WriteRequest represents an optional southbound write-back command triggered from a northbound app.

@@ -4,6 +4,8 @@ import { useI18n } from 'vue-i18n'
 import {
   MoreFilled,
   Edit,
+  CopyDocument,
+  Key,
   Setting,
   Histogram,
   Document,
@@ -25,7 +27,7 @@ const emit = defineEmits<{
   openConfig: [app: NodeInfoReadable]
   openStats: [app: NodeInfoReadable]
   toggleStatus: [app: NodeInfoReadable, start: boolean]
-  command: [cmd: 'edit' | 'debugLogLevel' | 'delete', app: NodeInfoReadable]
+  command: [cmd: 'edit' | 'copy' | 'certs' | 'debugLogLevel' | 'delete', app: NodeInfoReadable]
 }>()
 
 const { t } = useI18n()
@@ -62,12 +64,16 @@ const cannotDelete = computed(
     props.data.name.toLowerCase() === 'data-stream-processing',
 )
 
+const isOpcuaServer = computed(
+  () => props.data.schema_name === 'opcua-server' || props.data.plugin === 'OPC UA Server',
+)
+
 function handleCardClick() {
   if (isMonitor.value) return
   emit('openGroups', props.data)
 }
 
-function onDropdownCommand(cmd: 'edit' | 'debugLogLevel' | 'delete') {
+function onDropdownCommand(cmd: 'edit' | 'copy' | 'certs' | 'debugLogLevel' | 'delete') {
   emit('command', cmd, props.data)
 }
 </script>
@@ -105,6 +111,14 @@ function onDropdownCommand(cmd: 'edit' | 'debugLogLevel' | 'delete') {
               <el-dropdown-item command="edit" class="operation-item-wrap">
                 <el-icon class="menu-icon"><Edit /></el-icon>
                 <span>{{ $t('common.edit') }}</span>
+              </el-dropdown-item>
+              <el-dropdown-item command="copy" class="operation-item-wrap">
+                <el-icon class="menu-icon"><CopyDocument /></el-icon>
+                <span>{{ $t('config.copy') }}</span>
+              </el-dropdown-item>
+              <el-dropdown-item v-if="isOpcuaServer" command="certs" class="operation-item-wrap">
+                <el-icon class="menu-icon"><Key /></el-icon>
+                <span>{{ $t('config.certManagement') }}</span>
               </el-dropdown-item>
               <el-dropdown-item command="debugLogLevel" class="operation-item-wrap">
                 <el-icon class="menu-icon"><Document /></el-icon>

@@ -170,15 +170,17 @@ type ReadTagsInput struct {
 }
 
 type ReadTagItem struct {
-	Name  string         `json:"name"`
-	Value any            `json:"value,omitempty"`
-	Error int            `json:"error,omitempty"`
-	Metas map[string]any `json:"metas,omitempty"`
+	Name     string         `json:"name"`
+	Value    any            `json:"value,omitempty"`
+	Error    int            `json:"error,omitempty"`
+	Writable bool           `json:"writable"`
+	Metas    map[string]any `json:"metas,omitempty"`
 }
 
 type ReadTagsResponse struct {
 	Body struct {
-		Tags []ReadTagItem `json:"tags"`
+		Timestamp int64         `json:"timestamp,omitempty"`
+		Tags      []ReadTagItem `json:"tags"`
 	}
 }
 
@@ -203,8 +205,9 @@ type ReadPaginateMeta struct {
 
 type ReadTagsPaginateResponse struct {
 	Body struct {
-		Meta ReadPaginateMeta `json:"meta"`
-		Tags []ReadTagItem    `json:"tags"`
+		Timestamp int64            `json:"timestamp,omitempty"`
+		Meta      ReadPaginateMeta `json:"meta"`
+		Tags      []ReadTagItem    `json:"tags"`
 	}
 }
 
@@ -267,4 +270,108 @@ type WriteGroupTagsResponse struct {
 		Error   int                  `json:"error"`
 		Results []WriteTagResultItem `json:"results"`
 	}
+}
+
+// --- App Copy & Global Export / Import DTOs ---
+
+type CopyAppInput struct {
+	Name string `path:"name" doc:"Source application name"`
+	Body struct {
+		NewName string `json:"new_name" minLength:"1" maxLength:"128" doc:"Cloned application name"`
+	}
+}
+
+type CopyNodeV2Input struct {
+	Body struct {
+		Name    string `json:"name" minLength:"1" maxLength:"128" doc:"Source application name"`
+		NewName string `json:"new_name" minLength:"1" maxLength:"128" doc:"Cloned application name"`
+	}
+}
+
+type ExportAppsInput struct {
+	RedactSecrets bool `query:"redact_secrets" default:"false" doc:"Mask sensitive credentials as [REDACTED]"`
+}
+
+type ExportAppsResponse struct {
+	Body nb.ExportAppsBundle
+}
+
+type ImportAppsInput struct {
+	Body struct {
+		Version    string           `json:"version,omitempty"`
+		ExportedAt string           `json:"exported_at,omitempty"`
+		Apps       []nb.ExportedApp `json:"apps"`
+		Replace    bool             `json:"replace,omitempty" doc:"When true, remove non-singleton apps not present in the imported bundle"`
+	}
+}
+
+type ImportAppsResponse struct {
+	Body nb.ImportAppsResult
+}
+
+// --- OpenTelemetry Config DTOs ---
+
+type OTelConfigInput struct {
+	Body nb.OTelConfig
+}
+
+type OTelConfigResponse struct {
+	Body nb.OTelConfig
+}
+
+// --- OPC UA / PKI Certificate Management DTOs ---
+
+type CertNodeQueryInput struct {
+	AppName string `query:"app_name" required:"true" doc:"Target OPC UA Server application name"`
+}
+
+type SelfSignCertInput struct {
+	Body struct {
+		AppName   string `json:"app_name" minLength:"1" doc:"Target OPC UA Server application name"`
+		DaysValid int    `json:"days_valid,omitempty" default:"3650" minimum:"1" maximum:"36500" doc:"Certificate validity in days"`
+	}
+}
+
+type UploadServerCertInput struct {
+	Body struct {
+		AppName string `json:"app_name" minLength:"1" doc:"Target OPC UA Server application name"`
+		Cert    string `json:"cert" minLength:"1" doc:"PEM or base64-DER encoded X.509 server certificate"`
+		Key     string `json:"key" minLength:"1" doc:"PEM or base64-DER encoded RSA private key"`
+	}
+}
+
+type ServerCertResponse struct {
+	Body struct {
+		Exists bool               `json:"exists"`
+		Cert   *nb.ServerCertInfo `json:"cert,omitempty"`
+	}
+}
+
+type ClientCertsResponse struct {
+	Body struct {
+		Certs []nb.ClientCertInfo `json:"certs"`
+	}
+}
+
+type ClientCertResponse struct {
+	Body nb.ClientCertInfo
+}
+
+type UploadClientCertInput struct {
+	Body struct {
+		AppName string `json:"app_name" minLength:"1" doc:"Target OPC UA Server application name"`
+		Cert    string `json:"cert" minLength:"1" doc:"PEM or base64-DER encoded X.509 client certificate"`
+	}
+}
+
+type TrustClientCertInput struct {
+	Body struct {
+		AppName     string `json:"app_name" minLength:"1" doc:"Target OPC UA Server application name"`
+		Fingerprint string `json:"fingerprint" minLength:"1" doc:"SHA-1 fingerprint of the rejected client certificate"`
+	}
+}
+
+type DeleteClientCertInput struct {
+	AppName     string `query:"app_name" required:"true" doc:"Target OPC UA Server application name"`
+	Fingerprint string `query:"fingerprint" required:"true" doc:"SHA-1 fingerprint of the client certificate to delete"`
 }

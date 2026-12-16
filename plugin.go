@@ -100,6 +100,19 @@ type AuditEventObserver interface {
 	OnAuditEvent(ev AuditEvent)
 }
 
+// CertManager is an optional interface implemented by plugins that manage X.509 PKI
+// certificates (such as OPC UA Server), powering /api/v2/certs/* endpoints.
+type CertManager interface {
+	SelfSignServerCert(daysValid int) (ServerCertInfo, error)
+	UploadServerCert(certRaw, keyRaw string) (ServerCertInfo, error)
+	GetServerCert() (ServerCertInfo, bool, error)
+	ExportServerCertDER() ([]byte, string, error)
+	ListClientCerts() ([]ClientCertInfo, error)
+	UploadClientCert(certRaw string) (ClientCertInfo, error)
+	TrustClientCert(fingerprint string) (ClientCertInfo, error)
+	DeleteClientCert(fingerprint string) error
+}
+
 // FormatPayload encodes a DataFrame using Neuron's standard northbound formats
 // (values-format, tags-format, ECP-format, Custom AST schema, and Protobuf).
 func FormatPayload(format int, customSchema string, uploadErr bool, frame DataFrame, sub Subscription) ([]byte, error) {

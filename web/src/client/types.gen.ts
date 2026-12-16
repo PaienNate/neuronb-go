@@ -80,6 +80,48 @@ export type BatchSubscriptionsInputBodyWritable = {
     groups: Array<BatchSubscriptionItem> | null;
 };
 
+export type ClientCertInfoReadable = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    app_name: string;
+    common_name: string;
+    fingerprint: string;
+    issuer: string;
+    not_after: string;
+    not_before: string;
+    serial_number: string;
+    subject: string;
+    trust_status: number;
+    valid: boolean;
+};
+
+export type ClientCertInfoWritable = {
+    app_name: string;
+    common_name: string;
+    fingerprint: string;
+    issuer: string;
+    not_after: string;
+    not_before: string;
+    serial_number: string;
+    subject: string;
+    trust_status: number;
+    valid: boolean;
+};
+
+export type ClientCertsResponseBodyReadable = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    certs: Array<ClientCertInfoReadable> | null;
+};
+
+export type ClientCertsResponseBodyWritable = {
+    certs: Array<ClientCertInfoWritable> | null;
+};
+
 export type ControlAppInputBodyReadable = {
     /**
      * A URL to the JSON Schema for this object.
@@ -96,6 +138,50 @@ export type ControlAppInputBodyWritable = {
      * Control action: start or stop
      */
     cmd: 'start' | 'stop';
+};
+
+export type CopyAppInputBodyReadable = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Cloned application name
+     */
+    new_name: string;
+};
+
+export type CopyAppInputBodyWritable = {
+    /**
+     * Cloned application name
+     */
+    new_name: string;
+};
+
+export type CopyNodeV2InputBodyReadable = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Source application name
+     */
+    name: string;
+    /**
+     * Cloned application name
+     */
+    new_name: string;
+};
+
+export type CopyNodeV2InputBodyWritable = {
+    /**
+     * Source application name
+     */
+    name: string;
+    /**
+     * Cloned application name
+     */
+    new_name: string;
 };
 
 export type CreateAppInputBodyReadable = {
@@ -197,6 +283,74 @@ export type ErrorModelWritable = {
     type?: string;
 };
 
+export type ExportAppsBundleReadable = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    apps: Array<ExportedApp> | null;
+    exported_at: string;
+    version: string;
+};
+
+export type ExportAppsBundleWritable = {
+    apps: Array<ExportedApp> | null;
+    exported_at: string;
+    version: string;
+};
+
+export type ExportedApp = {
+    configured: boolean;
+    log_level?: string;
+    name: string;
+    params?: {
+        [key: string]: unknown;
+    };
+    plugin: string;
+    running: boolean;
+    subscriptions?: Array<Subscription> | null;
+};
+
+export type ImportAppsInputBodyReadable = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    apps: Array<ExportedApp> | null;
+    exported_at?: string;
+    /**
+     * When true, remove non-singleton apps not present in the imported bundle
+     */
+    replace?: boolean;
+    version?: string;
+};
+
+export type ImportAppsInputBodyWritable = {
+    apps: Array<ExportedApp> | null;
+    exported_at?: string;
+    /**
+     * When true, remove non-singleton apps not present in the imported bundle
+     */
+    replace?: boolean;
+    version?: string;
+};
+
+export type ImportAppsResultReadable = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    created: number;
+    updated: number;
+    warnings?: Array<string> | null;
+};
+
+export type ImportAppsResultWritable = {
+    created: number;
+    updated: number;
+    warnings?: Array<string> | null;
+};
+
 export type LogLevelInputBodyReadable = {
     /**
      * A URL to the JSON Schema for this object.
@@ -274,6 +428,28 @@ export type NodeStateSnapshotWritable = {
     running: number;
 };
 
+export type OTelConfigReadable = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    action: string;
+    collector_url: string;
+    control_flag: boolean;
+    data_flag: boolean;
+    data_sample_rate: number;
+    service_name: string;
+};
+
+export type OTelConfigWritable = {
+    action: string;
+    collector_url: string;
+    control_flag: boolean;
+    data_flag: boolean;
+    data_sample_rate: number;
+    service_name: string;
+};
+
 export type PluginMeta = {
     description: string;
     description_zh: string;
@@ -311,6 +487,7 @@ export type ReadTagItem = {
     };
     name: string;
     value?: unknown;
+    writable: boolean;
 };
 
 export type ReadTagsInputBodyReadable = {
@@ -440,11 +617,13 @@ export type ReadTagsPaginateResponseBodyReadable = {
     readonly $schema?: string;
     meta: ReadPaginateMeta;
     tags: Array<ReadTagItem> | null;
+    timestamp?: number;
 };
 
 export type ReadTagsPaginateResponseBodyWritable = {
     meta: ReadPaginateMeta;
     tags: Array<ReadTagItem> | null;
+    timestamp?: number;
 };
 
 export type ReadTagsResponseBodyReadable = {
@@ -453,10 +632,12 @@ export type ReadTagsResponseBodyReadable = {
      */
     readonly $schema?: string;
     tags: Array<ReadTagItem> | null;
+    timestamp?: number;
 };
 
 export type ReadTagsResponseBodyWritable = {
     tags: Array<ReadTagItem> | null;
+    timestamp?: number;
 };
 
 export type RecentMessage = {
@@ -572,6 +753,59 @@ export type SchemaValid = {
     regex?: string;
 };
 
+export type SelfSignCertInputBodyReadable = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Target OPC UA Server application name
+     */
+    app_name: string;
+    /**
+     * Certificate validity in days
+     */
+    days_valid?: number;
+};
+
+export type SelfSignCertInputBodyWritable = {
+    /**
+     * Target OPC UA Server application name
+     */
+    app_name: string;
+    /**
+     * Certificate validity in days
+     */
+    days_valid?: number;
+};
+
+export type ServerCertInfo = {
+    app_name: string;
+    common_name: string;
+    fingerprint: string;
+    issuer: string;
+    not_after: string;
+    not_before: string;
+    sans?: Array<string> | null;
+    serial_number: string;
+    subject: string;
+    valid: boolean;
+};
+
+export type ServerCertResponseBodyReadable = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    cert?: ServerCertInfo;
+    exists: boolean;
+};
+
+export type ServerCertResponseBodyWritable = {
+    cert?: ServerCertInfo;
+    exists: boolean;
+};
+
 export type SourceGroupsResponseBodyReadable = {
     /**
      * A URL to the JSON Schema for this object.
@@ -660,6 +894,92 @@ export type SubscriptionsResponseBodyReadable = {
 
 export type SubscriptionsResponseBodyWritable = {
     groups: Array<Subscription> | null;
+};
+
+export type TrustClientCertInputBodyReadable = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Target OPC UA Server application name
+     */
+    app_name: string;
+    /**
+     * SHA-1 fingerprint of the rejected client certificate
+     */
+    fingerprint: string;
+};
+
+export type TrustClientCertInputBodyWritable = {
+    /**
+     * Target OPC UA Server application name
+     */
+    app_name: string;
+    /**
+     * SHA-1 fingerprint of the rejected client certificate
+     */
+    fingerprint: string;
+};
+
+export type UploadClientCertInputBodyReadable = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Target OPC UA Server application name
+     */
+    app_name: string;
+    /**
+     * PEM or base64-DER encoded X.509 client certificate
+     */
+    cert: string;
+};
+
+export type UploadClientCertInputBodyWritable = {
+    /**
+     * Target OPC UA Server application name
+     */
+    app_name: string;
+    /**
+     * PEM or base64-DER encoded X.509 client certificate
+     */
+    cert: string;
+};
+
+export type UploadServerCertInputBodyReadable = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Target OPC UA Server application name
+     */
+    app_name: string;
+    /**
+     * PEM or base64-DER encoded X.509 server certificate
+     */
+    cert: string;
+    /**
+     * PEM or base64-DER encoded RSA private key
+     */
+    key: string;
+};
+
+export type UploadServerCertInputBodyWritable = {
+    /**
+     * Target OPC UA Server application name
+     */
+    app_name: string;
+    /**
+     * PEM or base64-DER encoded X.509 server certificate
+     */
+    cert: string;
+    /**
+     * PEM or base64-DER encoded RSA private key
+     */
+    key: string;
 };
 
 export type WriteGroupTagsBlock = {
@@ -973,6 +1293,36 @@ export type ControlAppResponses = {
 };
 
 export type ControlAppResponse = ControlAppResponses[keyof ControlAppResponses];
+
+export type CopyAppData = {
+    body: CopyAppInputBodyWritable;
+    path: {
+        /**
+         * Source application name
+         */
+        name: string;
+    };
+    query?: never;
+    url: '/api/v1/apps/{name}/copy';
+};
+
+export type CopyAppErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModelReadable;
+};
+
+export type CopyAppError = CopyAppErrors[keyof CopyAppErrors];
+
+export type CopyAppResponses = {
+    /**
+     * OK
+     */
+    200: NodeInfoReadable;
+};
+
+export type CopyAppResponse = CopyAppResponses[keyof CopyAppResponses];
 
 export type UpdateAppLogLevelData = {
     body: LogLevelInputBodyWritable;
@@ -1392,6 +1742,358 @@ export type ListSourceGroupsResponses = {
 };
 
 export type ListSourceGroupsResponse = ListSourceGroupsResponses[keyof ListSourceGroupsResponses];
+
+export type DeleteClientCertData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Target OPC UA Server application name
+         */
+        app_name: string;
+        /**
+         * SHA-1 fingerprint of the client certificate to delete
+         */
+        fingerprint: string;
+    };
+    url: '/api/v2/certs/client';
+};
+
+export type DeleteClientCertErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModelReadable;
+};
+
+export type DeleteClientCertError = DeleteClientCertErrors[keyof DeleteClientCertErrors];
+
+export type DeleteClientCertResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteClientCertResponse = DeleteClientCertResponses[keyof DeleteClientCertResponses];
+
+export type ListClientCertsData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Target OPC UA Server application name
+         */
+        app_name: string;
+    };
+    url: '/api/v2/certs/client';
+};
+
+export type ListClientCertsErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModelReadable;
+};
+
+export type ListClientCertsError = ListClientCertsErrors[keyof ListClientCertsErrors];
+
+export type ListClientCertsResponses = {
+    /**
+     * OK
+     */
+    200: ClientCertsResponseBodyReadable;
+};
+
+export type ListClientCertsResponse = ListClientCertsResponses[keyof ListClientCertsResponses];
+
+export type UploadClientCertData = {
+    body: UploadClientCertInputBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/api/v2/certs/client';
+};
+
+export type UploadClientCertErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModelReadable;
+};
+
+export type UploadClientCertError = UploadClientCertErrors[keyof UploadClientCertErrors];
+
+export type UploadClientCertResponses = {
+    /**
+     * OK
+     */
+    200: ClientCertInfoReadable;
+};
+
+export type UploadClientCertResponse = UploadClientCertResponses[keyof UploadClientCertResponses];
+
+export type TrustClientCertData = {
+    body: TrustClientCertInputBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/api/v2/certs/client/trust';
+};
+
+export type TrustClientCertErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModelReadable;
+};
+
+export type TrustClientCertError = TrustClientCertErrors[keyof TrustClientCertErrors];
+
+export type TrustClientCertResponses = {
+    /**
+     * OK
+     */
+    200: ClientCertInfoReadable;
+};
+
+export type TrustClientCertResponse = TrustClientCertResponses[keyof TrustClientCertResponses];
+
+export type SelfSignServerCertData = {
+    body: SelfSignCertInputBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/api/v2/certs/self-signed';
+};
+
+export type SelfSignServerCertErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModelReadable;
+};
+
+export type SelfSignServerCertError = SelfSignServerCertErrors[keyof SelfSignServerCertErrors];
+
+export type SelfSignServerCertResponses = {
+    /**
+     * OK
+     */
+    200: ServerCertResponseBodyReadable;
+};
+
+export type SelfSignServerCertResponse = SelfSignServerCertResponses[keyof SelfSignServerCertResponses];
+
+export type GetServerCertData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Target OPC UA Server application name
+         */
+        app_name: string;
+    };
+    url: '/api/v2/certs/server';
+};
+
+export type GetServerCertErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModelReadable;
+};
+
+export type GetServerCertError = GetServerCertErrors[keyof GetServerCertErrors];
+
+export type GetServerCertResponses = {
+    /**
+     * OK
+     */
+    200: ServerCertResponseBodyReadable;
+};
+
+export type GetServerCertResponse = GetServerCertResponses[keyof GetServerCertResponses];
+
+export type UploadServerCertData = {
+    body: UploadServerCertInputBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/api/v2/certs/server';
+};
+
+export type UploadServerCertErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModelReadable;
+};
+
+export type UploadServerCertError = UploadServerCertErrors[keyof UploadServerCertErrors];
+
+export type UploadServerCertResponses = {
+    /**
+     * OK
+     */
+    200: ServerCertResponseBodyReadable;
+};
+
+export type UploadServerCertResponse = UploadServerCertResponses[keyof UploadServerCertResponses];
+
+export type ExportServerCertData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Target OPC UA Server application name
+         */
+        app_name: string;
+    };
+    url: '/api/v2/certs/server/export';
+};
+
+export type ExportServerCertErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModelReadable;
+};
+
+export type ExportServerCertError = ExportServerCertErrors[keyof ExportServerCertErrors];
+
+export type ExportServerCertResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type ExportGlobalAppsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Mask sensitive credentials as [REDACTED]
+         */
+        redact_secrets?: boolean;
+    };
+    url: '/api/v2/global/apps';
+};
+
+export type ExportGlobalAppsErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModelReadable;
+};
+
+export type ExportGlobalAppsError = ExportGlobalAppsErrors[keyof ExportGlobalAppsErrors];
+
+export type ExportGlobalAppsResponses = {
+    /**
+     * OK
+     */
+    200: ExportAppsBundleReadable;
+};
+
+export type ExportGlobalAppsResponse = ExportGlobalAppsResponses[keyof ExportGlobalAppsResponses];
+
+export type ImportGlobalAppsData = {
+    body: ImportAppsInputBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/api/v2/global/apps';
+};
+
+export type ImportGlobalAppsErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModelReadable;
+};
+
+export type ImportGlobalAppsError = ImportGlobalAppsErrors[keyof ImportGlobalAppsErrors];
+
+export type ImportGlobalAppsResponses = {
+    /**
+     * OK
+     */
+    200: ImportAppsResultReadable;
+};
+
+export type ImportGlobalAppsResponse = ImportGlobalAppsResponses[keyof ImportGlobalAppsResponses];
+
+export type CopyNodeData = {
+    body: CopyNodeV2InputBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/api/v2/node/copy';
+};
+
+export type CopyNodeErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModelReadable;
+};
+
+export type CopyNodeError = CopyNodeErrors[keyof CopyNodeErrors];
+
+export type CopyNodeResponses = {
+    /**
+     * OK
+     */
+    200: NodeInfoReadable;
+};
+
+export type CopyNodeResponse = CopyNodeResponses[keyof CopyNodeResponses];
+
+export type GetOtelConfigData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v2/otel';
+};
+
+export type GetOtelConfigErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModelReadable;
+};
+
+export type GetOtelConfigError = GetOtelConfigErrors[keyof GetOtelConfigErrors];
+
+export type GetOtelConfigResponses = {
+    /**
+     * OK
+     */
+    200: OTelConfigReadable;
+};
+
+export type GetOtelConfigResponse = GetOtelConfigResponses[keyof GetOtelConfigResponses];
+
+export type SetOtelConfigData = {
+    body: OTelConfigWritable;
+    path?: never;
+    query?: never;
+    url: '/api/v2/otel';
+};
+
+export type SetOtelConfigErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModelReadable;
+};
+
+export type SetOtelConfigError = SetOtelConfigErrors[keyof SetOtelConfigErrors];
+
+export type SetOtelConfigResponses = {
+    /**
+     * OK
+     */
+    200: OTelConfigReadable;
+};
+
+export type SetOtelConfigResponse = SetOtelConfigResponses[keyof SetOtelConfigResponses];
 
 export type ReadTagsData = {
     body: ReadTagsInputBodyWritable;

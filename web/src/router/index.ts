@@ -7,6 +7,19 @@ const routes: RouteRecordRaw[] = [
     redirect: '/configuration/north-driver',
   },
   {
+    path: '/monitoring/data',
+    component: LayoutView,
+    meta: { titleKey: 'monitoring.dataMonitoring' },
+    children: [
+      {
+        path: '',
+        name: 'DataMonitoring',
+        component: () => import('@/views/DataMonitoringView.vue'),
+        meta: { hiddenBreadcrumb: true },
+      },
+    ],
+  },
+  {
     path: '/configuration/north-driver',
     component: LayoutView,
     meta: { titleKey: 'config.northAppSetup' },

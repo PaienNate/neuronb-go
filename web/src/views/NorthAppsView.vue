@@ -1,16 +1,24 @@
 <script setup lang="ts">
 import { shallowRef } from 'vue'
 import { useRouter } from 'vue-router'
-import { Plus } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
+import { Plus, Download, Upload } from '@element-plus/icons-vue'
+import { useI18n } from 'vue-i18n'
+import { exportGlobalApps } from '@/client/sdk.gen'
 import type { NodeInfoReadable } from '@/client/types.gen'
+import { showApiError } from '@/api/client'
 import { useNorthApps } from '@/composables/useNorthApps'
 import ListCardSwitch from '@/components/ListCardSwitch.vue'
 import SetupItemCard from '@/components/north/SetupItemCard.vue'
 import AppListTable from '@/components/north/AppListTable.vue'
 import CreateAppDialog from '@/components/north/CreateAppDialog.vue'
 import EditAppNameDialog from '@/components/north/EditAppNameDialog.vue'
+import CopyAppDialog from '@/components/north/CopyAppDialog.vue'
+import ImportAppsDialog from '@/components/north/ImportAppsDialog.vue'
+import OpcuaCertsDialog from '@/components/north/OpcuaCertsDialog.vue'
 import DataStatisticsDrawer from '@/components/north/DataStatisticsDrawer.vue'
 
+const { t } = useI18n()
 const router = useRouter()
 const {
   apps,
@@ -26,6 +34,12 @@ const {
 const showCreateDialog = shallowRef(false)
 const showEditDialog = shallowRef(false)
 const editingNodeName = shallowRef('')
+const showCopyDialog = shallowRef(false)
+const copyingNodeName = shallowRef('')
+const showImportDialog = shallowRef(false)
+const showCertsDialog = shallowRef(false)
+const certsNodeName = shallowRef('')
+const isExporting = shallowRef(false)
 const showStatsDrawer = shallowRef(false)
 const statsNodeName = shallowRef('')
 
@@ -62,10 +76,43 @@ function handleOpenStats(app: NodeInfoReadable) {
   showStatsDrawer.value = true
 }
 
-function handleCommand(cmd: 'edit' | 'debugLogLevel' | 'delete', app: NodeInfoReadable) {
+async function handleExportApps() {
+  isExporting.value = true
+  try {
+    const { data, error } = await exportGlobalApps()
+    if (error || !data) {
+      showApiError(error)
+      return
+    }
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')
+    a.download = `northbound-apps-${stamp}.json`
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(url)
+    ElMessage.success(t('config.exportSuccess'))
+  } finally {
+    isExporting.value = false
+  }
+}
+
+function handleCommand(
+  cmd: 'edit' | 'copy' | 'certs' | 'debugLogLevel' | 'delete',
+  app: NodeInfoReadable,
+) {
   if (cmd === 'edit') {
     editingNodeName.value = app.name
     showEditDialog.value = true
+  } else if (cmd === 'copy') {
+    copyingNodeName.value = app.name
+    showCopyDialog.value = true
+  } else if (cmd === 'certs') {
+    certsNodeName.value = app.name
+    showCertsDialog.value = true
   } else if (cmd === 'debugLogLevel') {
     setDebugLogLevel(app)
   } else if (cmd === 'delete') {
@@ -81,6 +128,14 @@ function handleCommand(cmd: 'edit' | 'debugLogLevel' | 'delete', app: NodeInfoRe
         <el-button type="primary" size="small" @click="showCreateDialog = true">
           <el-icon class="create-icon"><Plus /></el-icon>
           {{ $t('config.addApplication') }}
+        </el-button>
+        <el-button size="small" :loading="isExporting" @click="handleExportApps">
+          <el-icon class="create-icon"><Download /></el-icon>
+          {{ $t('config.exportConfig') }}
+        </el-button>
+        <el-button size="small" @click="showImportDialog = true">
+          <el-icon class="create-icon"><Upload /></el-icon>
+          {{ $t('config.importConfig') }}
         </el-button>
       </div>
       <div class="header-right">
@@ -125,6 +180,19 @@ function handleCommand(cmd: 'edit' | 'debugLogLevel' | 'delete', app: NodeInfoRe
     v-model="showEditDialog"
     :node-name="editingNodeName"
     @submitted="fetchApps"
+  />
+  <CopyAppDialog
+    v-model="showCopyDialog"
+    :source-name="copyingNodeName"
+    @copied="fetchApps(true)"
+  />
+  <ImportAppsDialog
+    v-model="showImportDialog"
+    @imported="fetchApps(true)"
+  />
+  <OpcuaCertsDialog
+    v-model="showCertsDialog"
+    :node-name="certsNodeName"
   />
   <DataStatisticsDrawer v-model="showStatsDrawer" :node-name="statsNodeName" />
 </template>

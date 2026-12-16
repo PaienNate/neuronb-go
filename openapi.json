@@ -185,6 +185,91 @@
         ],
         "type": "object"
       },
+      "ClientCertInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/ClientCertInfo.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "app_name": {
+            "type": "string"
+          },
+          "common_name": {
+            "type": "string"
+          },
+          "fingerprint": {
+            "type": "string"
+          },
+          "issuer": {
+            "type": "string"
+          },
+          "not_after": {
+            "type": "string"
+          },
+          "not_before": {
+            "type": "string"
+          },
+          "serial_number": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "trust_status": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "valid": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "app_name",
+          "common_name",
+          "subject",
+          "issuer",
+          "serial_number",
+          "fingerprint",
+          "not_before",
+          "not_after",
+          "valid",
+          "trust_status"
+        ],
+        "type": "object"
+      },
+      "ClientCertsResponseBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/ClientCertsResponseBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "certs": {
+            "items": {
+              "$ref": "#/components/schemas/ClientCertInfo"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "certs"
+        ],
+        "type": "object"
+      },
       "ControlAppInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -208,6 +293,61 @@
         },
         "required": [
           "cmd"
+        ],
+        "type": "object"
+      },
+      "CopyAppInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/CopyAppInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "new_name": {
+            "description": "Cloned application name",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "new_name"
+        ],
+        "type": "object"
+      },
+      "CopyNodeV2InputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/CopyNodeV2InputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "name": {
+            "description": "Source application name",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "new_name": {
+            "description": "Cloned application name",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "new_name"
         ],
         "type": "object"
       },
@@ -320,6 +460,154 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "ExportAppsBundle": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/ExportAppsBundle.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "apps": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedApp"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "exported_at": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "exported_at",
+          "apps"
+        ],
+        "type": "object"
+      },
+      "ExportedApp": {
+        "additionalProperties": false,
+        "properties": {
+          "configured": {
+            "type": "boolean"
+          },
+          "log_level": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "plugin": {
+            "type": "string"
+          },
+          "running": {
+            "type": "boolean"
+          },
+          "subscriptions": {
+            "items": {
+              "$ref": "#/components/schemas/Subscription"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "plugin",
+          "configured",
+          "running"
+        ],
+        "type": "object"
+      },
+      "ImportAppsInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/ImportAppsInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "apps": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedApp"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "exported_at": {
+            "type": "string"
+          },
+          "replace": {
+            "description": "When true, remove non-singleton apps not present in the imported bundle",
+            "type": "boolean"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "apps"
+        ],
+        "type": "object"
+      },
+      "ImportAppsResult": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/ImportAppsResult.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "created": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "updated": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "created",
+          "updated"
+        ],
         "type": "object"
       },
       "LogLevelInputBody": {
@@ -513,6 +801,48 @@
         ],
         "type": "object"
       },
+      "OTelConfig": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/OTelConfig.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "collector_url": {
+            "type": "string"
+          },
+          "control_flag": {
+            "type": "boolean"
+          },
+          "data_flag": {
+            "type": "boolean"
+          },
+          "data_sample_rate": {
+            "format": "double",
+            "type": "number"
+          },
+          "service_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "collector_url",
+          "service_name",
+          "control_flag",
+          "data_flag",
+          "data_sample_rate"
+        ],
+        "type": "object"
+      },
       "PluginMeta": {
         "additionalProperties": false,
         "properties": {
@@ -621,10 +951,14 @@
           "name": {
             "type": "string"
           },
-          "value": {}
+          "value": {},
+          "writable": {
+            "type": "boolean"
+          }
         },
         "required": [
-          "name"
+          "name",
+          "writable"
         ],
         "type": "object"
       },
@@ -760,6 +1094,10 @@
               "array",
               "null"
             ]
+          },
+          "timestamp": {
+            "format": "int64",
+            "type": "integer"
           }
         },
         "required": [
@@ -788,6 +1126,10 @@
               "array",
               "null"
             ]
+          },
+          "timestamp": {
+            "format": "int64",
+            "type": "integer"
           }
         },
         "required": [
@@ -1050,6 +1392,114 @@
         },
         "type": "object"
       },
+      "SelfSignCertInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/SelfSignCertInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "app_name": {
+            "description": "Target OPC UA Server application name",
+            "minLength": 1,
+            "type": "string"
+          },
+          "days_valid": {
+            "default": 3650,
+            "description": "Certificate validity in days",
+            "format": "int64",
+            "maximum": 36500,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "app_name"
+        ],
+        "type": "object"
+      },
+      "ServerCertInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "app_name": {
+            "type": "string"
+          },
+          "common_name": {
+            "type": "string"
+          },
+          "fingerprint": {
+            "type": "string"
+          },
+          "issuer": {
+            "type": "string"
+          },
+          "not_after": {
+            "type": "string"
+          },
+          "not_before": {
+            "type": "string"
+          },
+          "sans": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "serial_number": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "valid": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "app_name",
+          "common_name",
+          "subject",
+          "issuer",
+          "serial_number",
+          "fingerprint",
+          "not_before",
+          "not_after",
+          "valid"
+        ],
+        "type": "object"
+      },
+      "ServerCertResponseBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/ServerCertResponseBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "cert": {
+            "$ref": "#/components/schemas/ServerCertInfo"
+          },
+          "exists": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "exists"
+        ],
+        "type": "object"
+      },
       "SourceGroupsResponseBody": {
         "additionalProperties": false,
         "properties": {
@@ -1234,6 +1684,99 @@
         },
         "required": [
           "groups"
+        ],
+        "type": "object"
+      },
+      "TrustClientCertInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/TrustClientCertInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "app_name": {
+            "description": "Target OPC UA Server application name",
+            "minLength": 1,
+            "type": "string"
+          },
+          "fingerprint": {
+            "description": "SHA-1 fingerprint of the rejected client certificate",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "app_name",
+          "fingerprint"
+        ],
+        "type": "object"
+      },
+      "UploadClientCertInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/UploadClientCertInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "app_name": {
+            "description": "Target OPC UA Server application name",
+            "minLength": 1,
+            "type": "string"
+          },
+          "cert": {
+            "description": "PEM or base64-DER encoded X.509 client certificate",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "app_name",
+          "cert"
+        ],
+        "type": "object"
+      },
+      "UploadServerCertInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/UploadServerCertInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "app_name": {
+            "description": "Target OPC UA Server application name",
+            "minLength": 1,
+            "type": "string"
+          },
+          "cert": {
+            "description": "PEM or base64-DER encoded X.509 server certificate",
+            "minLength": 1,
+            "type": "string"
+          },
+          "key": {
+            "description": "PEM or base64-DER encoded RSA private key",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "app_name",
+          "cert",
+          "key"
         ],
         "type": "object"
       },
@@ -1743,6 +2286,59 @@
           }
         },
         "summary": "Start or stop a northbound application node",
+        "tags": [
+          "Apps"
+        ]
+      }
+    },
+    "/api/v1/apps/{name}/copy": {
+      "post": {
+        "operationId": "copyApp",
+        "parameters": [
+          {
+            "description": "Source application name",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "Source application name",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopyAppInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NodeInfo"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Clone a northbound application including its configuration and subscriptions",
         "tags": [
           "Apps"
         ]
@@ -2345,6 +2941,531 @@
         "summary": "List available groups for a given upstream source",
         "tags": [
           "Sources"
+        ]
+      }
+    },
+    "/api/v2/certs/client": {
+      "delete": {
+        "operationId": "deleteClientCert",
+        "parameters": [
+          {
+            "description": "Target OPC UA Server application name",
+            "explode": false,
+            "in": "query",
+            "name": "app_name",
+            "required": true,
+            "schema": {
+              "description": "Target OPC UA Server application name",
+              "type": "string"
+            }
+          },
+          {
+            "description": "SHA-1 fingerprint of the client certificate to delete",
+            "explode": false,
+            "in": "query",
+            "name": "fingerprint",
+            "required": true,
+            "schema": {
+              "description": "SHA-1 fingerprint of the client certificate to delete",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete a trusted or rejected client certificate by SHA-1 fingerprint",
+        "tags": [
+          "Certificates"
+        ]
+      },
+      "get": {
+        "operationId": "listClientCerts",
+        "parameters": [
+          {
+            "description": "Target OPC UA Server application name",
+            "explode": false,
+            "in": "query",
+            "name": "app_name",
+            "required": true,
+            "schema": {
+              "description": "Target OPC UA Server application name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientCertsResponseBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List trusted and rejected client certificates for an OPC UA Server app",
+        "tags": [
+          "Certificates"
+        ]
+      },
+      "post": {
+        "operationId": "uploadClientCert",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadClientCertInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientCertInfo"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Upload and trust a client certificate (PEM or base64-DER) for an OPC UA Server app",
+        "tags": [
+          "Certificates"
+        ]
+      }
+    },
+    "/api/v2/certs/client/trust": {
+      "post": {
+        "operationId": "trustClientCert",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrustClientCertInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientCertInfo"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Move a rejected OPC UA client certificate into the trusted store",
+        "tags": [
+          "Certificates"
+        ]
+      }
+    },
+    "/api/v2/certs/self-signed": {
+      "post": {
+        "operationId": "selfSignServerCert",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelfSignCertInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerCertResponseBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Generate a new self-signed X.509 certificate for an OPC UA Server app",
+        "tags": [
+          "Certificates"
+        ]
+      }
+    },
+    "/api/v2/certs/server": {
+      "get": {
+        "operationId": "getServerCert",
+        "parameters": [
+          {
+            "description": "Target OPC UA Server application name",
+            "explode": false,
+            "in": "query",
+            "name": "app_name",
+            "required": true,
+            "schema": {
+              "description": "Target OPC UA Server application name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerCertResponseBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Inspect current server certificate metadata for an OPC UA Server app",
+        "tags": [
+          "Certificates"
+        ]
+      },
+      "post": {
+        "operationId": "uploadServerCert",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadServerCertInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerCertResponseBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Upload a custom server certificate and private key for an OPC UA Server app",
+        "tags": [
+          "Certificates"
+        ]
+      }
+    },
+    "/api/v2/certs/server/export": {
+      "get": {
+        "operationId": "exportServerCert",
+        "parameters": [
+          {
+            "description": "Target OPC UA Server application name",
+            "explode": false,
+            "in": "query",
+            "name": "app_name",
+            "required": true,
+            "schema": {
+              "description": "Target OPC UA Server application name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Download the OPC UA Server certificate in binary DER (.der) format",
+        "tags": [
+          "Certificates"
+        ]
+      }
+    },
+    "/api/v2/global/apps": {
+      "get": {
+        "operationId": "exportGlobalApps",
+        "parameters": [
+          {
+            "description": "Mask sensitive credentials as [REDACTED]",
+            "explode": false,
+            "in": "query",
+            "name": "redact_secrets",
+            "schema": {
+              "default": false,
+              "description": "Mask sensitive credentials as [REDACTED]",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportAppsBundle"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Export all northbound applications, settings, and subscriptions as JSON",
+        "tags": [
+          "Global"
+        ]
+      },
+      "put": {
+        "operationId": "importGlobalApps",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportAppsInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportAppsResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Import northbound applications, settings, and subscriptions from JSON",
+        "tags": [
+          "Global"
+        ]
+      }
+    },
+    "/api/v2/node/copy": {
+      "post": {
+        "operationId": "copyNode",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopyNodeV2InputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NodeInfo"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Clone a northbound application (Neuron /api/v2/node/copy compatible)",
+        "tags": [
+          "Apps"
+        ]
+      }
+    },
+    "/api/v2/otel": {
+      "get": {
+        "operationId": "getOtelConfig",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OTelConfig"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get OpenTelemetry tracing configuration (Neuron /api/v2/otel compatible)",
+        "tags": [
+          "Observability"
+        ]
+      },
+      "post": {
+        "operationId": "setOtelConfig",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OTelConfig"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OTelConfig"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Start, stop, or update OpenTelemetry OTLP/HTTP JSON tracing configuration",
+        "tags": [
+          "Observability"
         ]
       }
     },

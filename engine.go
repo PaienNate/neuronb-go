@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"reflect"
 	"sort"
 	"strings"
 	"sync"
@@ -26,6 +27,7 @@ var (
 	ErrWriteNotSupported    = errors.New("write not supported for source")
 	ErrTagNotWritable       = errors.New("tag is not writable")
 	ErrStartFailed          = errors.New("config saved, but failed to start app")
+	ErrCertNotSupported     = errors.New("certificate management not supported for this plugin")
 )
 
 type tagPolicyKey struct {
@@ -45,8 +47,10 @@ type routeKey struct {
 }
 
 type queuedDelivery struct {
-	frame DataFrame
-	sub   Subscription
+	frame        DataFrame
+	sub          Subscription
+	traceID      string
+	parentSpanID string
 }
 
 type appMetrics struct {
@@ -97,6 +101,7 @@ type Engine struct {
 	writeHandler        WriteHandler
 	offlineQueueFactory OfflineQueueFactory
 	frameSanitizer      FrameSanitizer
+	otel                *otelManager
 
 	plugins             map[string]Plugin
 	sources             map[string]map[string]struct{} // source -> set of groups
@@ -181,6 +186,16 @@ func WithFrameSanitizer(fn FrameSanitizer) Option {
 	}
 }
 
+// WithTraceHook registers an optional zero-dependency tracing callback invoked on sampled
+// Publish/Dispatch spans and reverse-control WriteTag spans.
+func WithTraceHook(fn TraceHook) Option {
+	return func(e *Engine) {
+		if e.otel != nil {
+			e.otel.setHostHook(fn)
+		}
+	}
+}
+
 // New creates a northbound Engine, restores persisted nodes and subscriptions,
 // and starts any previously active northbound apps.
 func New(opts ...Option) (*Engine, error) {
@@ -190,6 +205,7 @@ func New(opts ...Option) (*Engine, error) {
 		queueSize:           1024,
 		policy:              BackpressureDropOldest,
 		offlineQueueFactory: NewMemoryOfflineQueueFactory(),
+		otel:                newOTelManager(nil),
 		plugins:             make(map[string]Plugin),
 		sources:             make(map[string]map[string]struct{}),
 		sourceStates:        make(map[string]sourceState),
@@ -568,6 +584,12 @@ func (e *Engine) dispatchWrite(req WriteRequest) error {
 	if req.Source == "" || req.Group == "" || req.Tag == "" {
 		return fmt.Errorf("%w: node, group, and tag are required", ErrInvalidArgument)
 	}
+	var startNano int64
+	traced := e.otel != nil && e.otel.shouldTraceControl()
+	if traced {
+		startNano = time.Now().UnixNano()
+	}
+
 	e.mu.RLock()
 	fn := e.sourceWriteHandlers[req.Source]
 	if fn == nil {
@@ -578,13 +600,36 @@ func (e *Engine) dispatchWrite(req WriteRequest) error {
 		writable = e.isTagWritableLocked(req.Source, req.Group, req.Tag)
 	}
 	e.mu.RUnlock()
+
+	var err error
 	if fn == nil {
-		return fmt.Errorf("%w: %s", ErrWriteNotSupported, req.Source)
+		err = fmt.Errorf("%w: %s", ErrWriteNotSupported, req.Source)
+	} else if !writable {
+		err = fmt.Errorf("%w: %s.%s.%s", ErrTagNotWritable, req.Source, req.Group, req.Tag)
+	} else {
+		err = fn(req)
 	}
-	if !writable {
-		return fmt.Errorf("%w: %s.%s.%s", ErrTagNotWritable, req.Source, req.Group, req.Tag)
+
+	if traced {
+		errMsg := ""
+		if err != nil {
+			errMsg = err.Error()
+		}
+		e.otel.emit(TraceSpan{
+			Name:          "northbound.write",
+			Kind:          2, // Server
+			StartTimeUnix: startNano,
+			EndTimeUnix:   time.Now().UnixNano(),
+			Attributes: map[string]any{
+				"nb.app":    req.App,
+				"nb.source": req.Source,
+				"nb.group":  req.Group,
+				"nb.tag":    req.Tag,
+			},
+			ErrorMessage: errMsg,
+		})
 	}
-	return fn(req)
+	return err
 }
 
 // ReadLatest returns a cloned snapshot of the most recent DataFrame published for (source, group).
@@ -1046,8 +1091,16 @@ func (e *Engine) Publish(frame DataFrame) {
 	}
 
 	e.latestMu.Lock()
+	prevFrame, hasPrev := e.lastFrames[rk]
 	e.lastFrames[rk] = safeFrame
 	e.latestMu.Unlock()
+
+	// Original Neuron report-on-change semantics (NEU_ATTRIBUTE_SUBSCRIBE = 4):
+	// tags marked with subscribe attribute are omitted from fan-out when unchanged.
+	outboundFrame, hasOutbound := filterSubscribeChanged(prevFrame, hasPrev, safeFrame)
+	if !hasOutbound {
+		return
+	}
 
 	e.mu.RLock()
 	needDiscover := false
@@ -1089,8 +1142,34 @@ func (e *Engine) Publish(frame DataFrame) {
 		return
 	}
 
+	var traceID, parentSpanID string
+	if e.otel != nil && e.otel.shouldTraceData() {
+		startNano := time.Now().UnixNano()
+		traceID = newRandomHex(16)
+		parentSpanID = newRandomHex(8)
+		e.otel.emit(TraceSpan{
+			TraceID:       traceID,
+			SpanID:        parentSpanID,
+			Name:          "northbound.publish",
+			Kind:          4, // Producer
+			StartTimeUnix: startNano,
+			EndTimeUnix:   time.Now().UnixNano(),
+			Attributes: map[string]any{
+				"nb.source":  outboundFrame.Source,
+				"nb.group":   outboundFrame.Group,
+				"nb.tags":    len(outboundFrame.Values),
+				"nb.targets": len(targets),
+			},
+		})
+	}
+
 	for _, t := range targets {
-		t.rt.enqueue(queuedDelivery{frame: safeFrame, sub: t.sub})
+		t.rt.enqueue(queuedDelivery{
+			frame:        outboundFrame,
+			sub:          t.sub,
+			traceID:      traceID,
+			parentSpanID: parentSpanID,
+		})
 	}
 }
 
@@ -1206,10 +1285,36 @@ func (e *Engine) startNodeLocked(rt *appRuntime) error {
 				})
 				prevMsgs, prevErrs, prevBytes = curMsgs, curErrs, curBytes
 			case item := <-q:
-				if err := rt.instance.Publish(ctx, item.frame, item.sub); err != nil {
+				var dispatchStart int64
+				if item.traceID != "" {
+					dispatchStart = time.Now().UnixNano()
+				}
+				err := rt.instance.Publish(ctx, item.frame, item.sub)
+				if err != nil {
 					rt.metrics.sendErrorsTotal.Add(1)
 				} else {
 					rt.metrics.sendMsgsTotal.Add(1)
+				}
+				if item.traceID != "" && e.otel != nil {
+					errMsg := ""
+					if err != nil {
+						errMsg = err.Error()
+					}
+					e.otel.emit(TraceSpan{
+						TraceID:       item.traceID,
+						ParentSpanID:  item.parentSpanID,
+						Name:          "northbound.dispatch",
+						Kind:          3, // Client
+						StartTimeUnix: dispatchStart,
+						EndTimeUnix:   time.Now().UnixNano(),
+						Attributes: map[string]any{
+							"nb.app":    rt.name,
+							"nb.plugin": rt.pluginName,
+							"nb.source": item.frame.Source,
+							"nb.group":  item.frame.Group,
+						},
+						ErrorMessage: errMsg,
+					})
 				}
 			}
 		}
@@ -1889,14 +1994,76 @@ func (e *Engine) ClearSubscriptions(app string) error {
 	return nil
 }
 
-// Close gracefully stops all running northbound workers and plugins.
+// Close gracefully stops all running northbound workers, plugins, and OTel exporter.
 func (e *Engine) Close() error {
 	e.mu.Lock()
-	defer e.mu.Unlock()
 	for _, rt := range e.nodes {
 		_ = e.stopNodeLocked(rt)
 	}
+	otel := e.otel
+	e.mu.Unlock()
+	if otel != nil {
+		otel.close()
+	}
 	return nil
+}
+
+// filterSubscribeChanged applies EMQX Neuron's NEU_ATTRIBUTE_SUBSCRIBE (report-on-change) rule:
+// tags without subscribe attribute pass through normally; tags with subscribe attribute are
+// only included when their value or error changed compared to prev.
+func filterSubscribeChanged(prev DataFrame, hasPrev bool, cur DataFrame) (DataFrame, bool) {
+	if !hasPrev || len(cur.Metas) == 0 {
+		return cur, true
+	}
+	hasSubTag := false
+	for _, m := range cur.Metas {
+		if ParseTagSubscribeMeta(m) {
+			hasSubTag = true
+			break
+		}
+	}
+	if !hasSubTag {
+		return cur, true
+	}
+
+	out := cur
+	var (
+		filteredVals map[string]any
+		filteredErrs map[string]int
+		anyChanged   bool
+	)
+	if len(cur.Values) > 0 {
+		filteredVals = make(map[string]any, len(cur.Values))
+		for k, v := range cur.Values {
+			if ParseTagSubscribeMeta(cur.Metas[k]) {
+				prevVal, existed := prev.Values[k]
+				if existed && reflect.DeepEqual(prevVal, v) {
+					continue
+				}
+			}
+			filteredVals[k] = v
+			anyChanged = true
+		}
+	}
+	if len(cur.Errors) > 0 {
+		filteredErrs = make(map[string]int, len(cur.Errors))
+		for k, code := range cur.Errors {
+			if ParseTagSubscribeMeta(cur.Metas[k]) {
+				prevCode, existed := prev.Errors[k]
+				if existed && prevCode == code {
+					continue
+				}
+			}
+			filteredErrs[k] = code
+			anyChanged = true
+		}
+	}
+	if !anyChanged && len(cur.Raw) == 0 {
+		return DataFrame{}, false
+	}
+	out.Values = filteredVals
+	out.Errors = filteredErrs
+	return out, true
 }
 
 func (e *Engine) persistLocked() error {

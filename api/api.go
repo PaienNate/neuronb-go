@@ -3,7 +3,9 @@ package api
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
+	"os"
 	"sort"
 	"strings"
 
@@ -231,6 +233,221 @@ func registerHumaWithOptions(hAPI huma.API, engine *nb.Engine, mo mountOptions) 
 	})
 
 	huma.Register(hAPI, huma.Operation{
+		OperationID: "copyApp",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/apps/{name}/copy",
+		Summary:     "Clone a northbound application including its configuration and subscriptions",
+		Tags:        []string{"Apps"},
+	}, func(_ context.Context, in *CopyAppInput) (*AppResponse, error) {
+		info, err := engine.CopyNode(in.Name, in.Body.NewName)
+		if err != nil {
+			return nil, mapError(err)
+		}
+		return &AppResponse{Body: info}, nil
+	})
+
+	huma.Register(hAPI, huma.Operation{
+		OperationID: "copyNode",
+		Method:      http.MethodPost,
+		Path:        "/api/v2/node/copy",
+		Summary:     "Clone a northbound application (Neuron /api/v2/node/copy compatible)",
+		Tags:        []string{"Apps"},
+	}, func(_ context.Context, in *CopyNodeV2Input) (*AppResponse, error) {
+		info, err := engine.CopyNode(in.Body.Name, in.Body.NewName)
+		if err != nil {
+			return nil, mapError(err)
+		}
+		return &AppResponse{Body: info}, nil
+	})
+
+	// --- Global Apps Config Export / Import ---
+	huma.Register(hAPI, huma.Operation{
+		OperationID: "exportGlobalApps",
+		Method:      http.MethodGet,
+		Path:        "/api/v2/global/apps",
+		Summary:     "Export all northbound applications, settings, and subscriptions as JSON",
+		Tags:        []string{"Global"},
+	}, func(_ context.Context, in *ExportAppsInput) (*ExportAppsResponse, error) {
+		return &ExportAppsResponse{Body: engine.ExportApps(in.RedactSecrets)}, nil
+	})
+
+	huma.Register(hAPI, huma.Operation{
+		OperationID: "importGlobalApps",
+		Method:      http.MethodPut,
+		Path:        "/api/v2/global/apps",
+		Summary:     "Import northbound applications, settings, and subscriptions from JSON",
+		Tags:        []string{"Global"},
+	}, func(_ context.Context, in *ImportAppsInput) (*ImportAppsResponse, error) {
+		res, err := engine.ImportApps(nb.ExportAppsBundle{
+			Version:    in.Body.Version,
+			ExportedAt: in.Body.ExportedAt,
+			Apps:       in.Body.Apps,
+		}, in.Body.Replace)
+		if err != nil {
+			return nil, mapError(err)
+		}
+		return &ImportAppsResponse{Body: res}, nil
+	})
+
+	// --- OpenTelemetry Tracing Config ---
+	huma.Register(hAPI, huma.Operation{
+		OperationID: "getOtelConfig",
+		Method:      http.MethodGet,
+		Path:        "/api/v2/otel",
+		Summary:     "Get OpenTelemetry tracing configuration (Neuron /api/v2/otel compatible)",
+		Tags:        []string{"Observability"},
+	}, func(_ context.Context, _ *struct{}) (*OTelConfigResponse, error) {
+		return &OTelConfigResponse{Body: engine.GetOTelConfig()}, nil
+	})
+
+	huma.Register(hAPI, huma.Operation{
+		OperationID: "setOtelConfig",
+		Method:      http.MethodPost,
+		Path:        "/api/v2/otel",
+		Summary:     "Start, stop, or update OpenTelemetry OTLP/HTTP JSON tracing configuration",
+		Tags:        []string{"Observability"},
+	}, func(_ context.Context, in *OTelConfigInput) (*OTelConfigResponse, error) {
+		if err := engine.SetOTelConfig(in.Body); err != nil {
+			return nil, mapError(err)
+		}
+		return &OTelConfigResponse{Body: engine.GetOTelConfig()}, nil
+	})
+
+	// --- OPC UA / PKI Certificate Management ---
+	huma.Register(hAPI, huma.Operation{
+		OperationID: "selfSignServerCert",
+		Method:      http.MethodPost,
+		Path:        "/api/v2/certs/self-signed",
+		Summary:     "Generate a new self-signed X.509 certificate for an OPC UA Server app",
+		Tags:        []string{"Certificates"},
+	}, func(_ context.Context, in *SelfSignCertInput) (*ServerCertResponse, error) {
+		info, err := engine.SelfSignServerCert(in.Body.AppName, in.Body.DaysValid)
+		if err != nil {
+			return nil, mapError(err)
+		}
+		resp := &ServerCertResponse{}
+		resp.Body.Exists = true
+		resp.Body.Cert = &info
+		return resp, nil
+	})
+
+	huma.Register(hAPI, huma.Operation{
+		OperationID: "uploadServerCert",
+		Method:      http.MethodPost,
+		Path:        "/api/v2/certs/server",
+		Summary:     "Upload a custom server certificate and private key for an OPC UA Server app",
+		Tags:        []string{"Certificates"},
+	}, func(_ context.Context, in *UploadServerCertInput) (*ServerCertResponse, error) {
+		info, err := engine.UploadServerCert(in.Body.AppName, in.Body.Cert, in.Body.Key)
+		if err != nil {
+			return nil, mapError(err)
+		}
+		resp := &ServerCertResponse{}
+		resp.Body.Exists = true
+		resp.Body.Cert = &info
+		return resp, nil
+	})
+
+	huma.Register(hAPI, huma.Operation{
+		OperationID: "getServerCert",
+		Method:      http.MethodGet,
+		Path:        "/api/v2/certs/server",
+		Summary:     "Inspect current server certificate metadata for an OPC UA Server app",
+		Tags:        []string{"Certificates"},
+	}, func(_ context.Context, in *CertNodeQueryInput) (*ServerCertResponse, error) {
+		info, exists, err := engine.GetServerCert(in.AppName)
+		if err != nil {
+			return nil, mapError(err)
+		}
+		resp := &ServerCertResponse{}
+		resp.Body.Exists = exists
+		if exists {
+			resp.Body.Cert = &info
+		}
+		return resp, nil
+	})
+
+	huma.Register(hAPI, huma.Operation{
+		OperationID: "exportServerCert",
+		Method:      http.MethodGet,
+		Path:        "/api/v2/certs/server/export",
+		Summary:     "Download the OPC UA Server certificate in binary DER (.der) format",
+		Tags:        []string{"Certificates"},
+	}, func(_ context.Context, in *CertNodeQueryInput) (*huma.StreamResponse, error) {
+		der, filename, err := engine.ExportServerCert(in.AppName)
+		if err != nil {
+			return nil, mapError(err)
+		}
+		return &huma.StreamResponse{
+			Body: func(ctx huma.Context) {
+				ctx.SetHeader("Content-Type", "application/pkix-cert")
+				ctx.SetHeader("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, filename))
+				_, _ = ctx.BodyWriter().Write(der)
+			},
+		}, nil
+	})
+
+	huma.Register(hAPI, huma.Operation{
+		OperationID: "listClientCerts",
+		Method:      http.MethodGet,
+		Path:        "/api/v2/certs/client",
+		Summary:     "List trusted and rejected client certificates for an OPC UA Server app",
+		Tags:        []string{"Certificates"},
+	}, func(_ context.Context, in *CertNodeQueryInput) (*ClientCertsResponse, error) {
+		certs, err := engine.ListClientCerts(in.AppName)
+		if err != nil {
+			return nil, mapError(err)
+		}
+		if certs == nil {
+			certs = []nb.ClientCertInfo{}
+		}
+		resp := &ClientCertsResponse{}
+		resp.Body.Certs = certs
+		return resp, nil
+	})
+
+	huma.Register(hAPI, huma.Operation{
+		OperationID: "uploadClientCert",
+		Method:      http.MethodPost,
+		Path:        "/api/v2/certs/client",
+		Summary:     "Upload and trust a client certificate (PEM or base64-DER) for an OPC UA Server app",
+		Tags:        []string{"Certificates"},
+	}, func(_ context.Context, in *UploadClientCertInput) (*ClientCertResponse, error) {
+		info, err := engine.UploadClientCert(in.Body.AppName, in.Body.Cert)
+		if err != nil {
+			return nil, mapError(err)
+		}
+		return &ClientCertResponse{Body: info}, nil
+	})
+
+	huma.Register(hAPI, huma.Operation{
+		OperationID: "trustClientCert",
+		Method:      http.MethodPost,
+		Path:        "/api/v2/certs/client/trust",
+		Summary:     "Move a rejected OPC UA client certificate into the trusted store",
+		Tags:        []string{"Certificates"},
+	}, func(_ context.Context, in *TrustClientCertInput) (*ClientCertResponse, error) {
+		info, err := engine.TrustClientCert(in.Body.AppName, in.Body.Fingerprint)
+		if err != nil {
+			return nil, mapError(err)
+		}
+		return &ClientCertResponse{Body: info}, nil
+	})
+
+	huma.Register(hAPI, huma.Operation{
+		OperationID: "deleteClientCert",
+		Method:      http.MethodDelete,
+		Path:        "/api/v2/certs/client",
+		Summary:     "Delete a trusted or rejected client certificate by SHA-1 fingerprint",
+		Tags:        []string{"Certificates"},
+	}, func(_ context.Context, in *DeleteClientCertInput) (*EmptyResponse, error) {
+		if err := engine.DeleteClientCert(in.AppName, in.Fingerprint); err != nil {
+			return nil, mapError(err)
+		}
+		return &EmptyResponse{}, nil
+	})
+
+	huma.Register(hAPI, huma.Operation{
 		OperationID: "deleteApp",
 		Method:      http.MethodDelete,
 		Path:        "/api/v1/apps/{name}",
@@ -449,8 +666,9 @@ func registerHumaWithOptions(hAPI huma.API, engine *nb.Engine, mo mountOptions) 
 		if !ok {
 			return nil, huma.Error404NotFound("no latest data available for source/group")
 		}
-		tags := collectReadTags(frame, in.Body.Name, in.Body.Desc, in.Body.Tags, false)
+		tags := collectReadTags(engine, in.Body.Node, in.Body.Group, frame, in.Body.Name, in.Body.Desc, in.Body.Tags, false)
 		resp := &ReadTagsResponse{}
+		resp.Body.Timestamp = frame.Timestamp.UnixMilli()
 		resp.Body.Tags = tags
 		return resp, nil
 	})
@@ -466,7 +684,7 @@ func registerHumaWithOptions(hAPI huma.API, engine *nb.Engine, mo mountOptions) 
 		if !ok {
 			return nil, huma.Error404NotFound("no latest data available for source/group")
 		}
-		all := collectReadTags(frame, in.Body.Name, in.Body.Desc, nil, in.Body.IsError)
+		all := collectReadTags(engine, in.Body.Node, in.Body.Group, frame, in.Body.Name, in.Body.Desc, nil, in.Body.IsError)
 		page := in.Body.CurrentPage
 		if page < 1 {
 			page = 1
@@ -487,6 +705,7 @@ func registerHumaWithOptions(hAPI huma.API, engine *nb.Engine, mo mountOptions) 
 			paged = []ReadTagItem{}
 		}
 		resp := &ReadTagsPaginateResponse{}
+		resp.Body.Timestamp = frame.Timestamp.UnixMilli()
 		resp.Body.Meta = ReadPaginateMeta{
 			CurrentPage: page,
 			PageSize:    pageSize,
@@ -588,7 +807,7 @@ func registerHumaWithOptions(hAPI huma.API, engine *nb.Engine, mo mountOptions) 
 	}
 }
 
-func collectReadTags(frame nb.DataFrame, nameFilter, descFilter string, whitelist []string, onlyErrors bool) []ReadTagItem {
+func collectReadTags(engine *nb.Engine, source, group string, frame nb.DataFrame, nameFilter, descFilter string, whitelist []string, onlyErrors bool) []ReadTagItem {
 	var allow map[string]struct{}
 	if len(whitelist) > 0 {
 		allow = make(map[string]struct{}, len(whitelist))
@@ -648,7 +867,10 @@ func collectReadTags(frame nb.DataFrame, nameFilter, descFilter string, whitelis
 		if !matches(k) {
 			continue
 		}
-		item := ReadTagItem{Name: k}
+		item := ReadTagItem{
+			Name:     k,
+			Writable: engine.IsTagWritable(source, group, k),
+		}
 		if frame.Metas != nil && len(frame.Metas[k]) > 0 {
 			item.Metas = frame.Metas[k]
 		}
@@ -670,14 +892,16 @@ func mapError(err error) error {
 	switch {
 	case errors.Is(err, nb.ErrNodeNotFound),
 		errors.Is(err, nb.ErrPluginNotFound),
-		errors.Is(err, nb.ErrSubscriptionNotFound):
+		errors.Is(err, nb.ErrSubscriptionNotFound),
+		errors.Is(err, os.ErrNotExist):
 		return huma.Error404NotFound(err.Error())
 	case errors.Is(err, nb.ErrNodeExists),
 		errors.Is(err, nb.ErrSubscriptionExists):
 		return huma.Error409Conflict(err.Error())
 	case errors.Is(err, nb.ErrTagNotWritable):
 		return huma.Error403Forbidden(err.Error())
-	case errors.Is(err, nb.ErrWriteNotSupported):
+	case errors.Is(err, nb.ErrWriteNotSupported),
+		errors.Is(err, nb.ErrCertNotSupported):
 		return huma.Error501NotImplemented(err.Error())
 	case errors.Is(err, nb.ErrNodeNotConfigured),
 		errors.Is(err, nb.ErrInvalidArgument),

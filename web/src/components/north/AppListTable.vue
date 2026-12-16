@@ -5,6 +5,8 @@ import {
   VideoPause,
   MoreFilled,
   Edit,
+  CopyDocument,
+  Key,
   Setting,
   Histogram,
   Document,
@@ -26,7 +28,7 @@ const emit = defineEmits<{
   openConfig: [app: NodeInfoReadable]
   openStats: [app: NodeInfoReadable]
   toggleStatus: [app: NodeInfoReadable, start: boolean]
-  command: [cmd: 'edit' | 'debugLogLevel' | 'delete', app: NodeInfoReadable]
+  command: [cmd: 'edit' | 'copy' | 'certs' | 'debugLogLevel' | 'delete', app: NodeInfoReadable]
 }>()
 
 const { t } = useI18n()
@@ -50,6 +52,10 @@ function isRunning(row: NodeInfoReadable) {
 
 function isMonitorNode(row: NodeInfoReadable) {
   return row.single || row.name.toLowerCase() === 'monitor'
+}
+
+function isOpcuaServer(row: NodeInfoReadable) {
+  return row.schema_name === 'opcua-server' || row.plugin === 'OPC UA Server'
 }
 
 function cannotDeleteNode(row: NodeInfoReadable) {
@@ -142,7 +148,7 @@ function asApp(row: unknown): NodeInfoReadable {
 
           <el-dropdown
             trigger="click"
-            @command="(cmd: 'edit' | 'debugLogLevel' | 'delete') => emit('command', cmd, asApp(row))"
+            @command="(cmd: 'edit' | 'copy' | 'certs' | 'debugLogLevel' | 'delete') => emit('command', cmd, asApp(row))"
           >
             <span class="dropdown-wrap">
               <el-tooltip :content="$t('common.more')" placement="top">
@@ -154,6 +160,14 @@ function asApp(row: unknown): NodeInfoReadable {
                 <el-dropdown-item v-if="!isMonitorNode(asApp(row))" command="edit">
                   <el-icon class="menu-icon"><Edit /></el-icon>
                   <span>{{ $t('common.edit') }}</span>
+                </el-dropdown-item>
+                <el-dropdown-item v-if="!isMonitorNode(asApp(row))" command="copy">
+                  <el-icon class="menu-icon"><CopyDocument /></el-icon>
+                  <span>{{ $t('config.copy') }}</span>
+                </el-dropdown-item>
+                <el-dropdown-item v-if="isOpcuaServer(asApp(row))" command="certs">
+                  <el-icon class="menu-icon"><Key /></el-icon>
+                  <span>{{ $t('config.certManagement') }}</span>
                 </el-dropdown-item>
                 <el-dropdown-item command="debugLogLevel">
                   <el-icon class="menu-icon"><Document /></el-icon>
