@@ -1518,10 +1518,14 @@ func (e *Engine) startNodeLocked(rt *appRuntime) error {
 				prevMsgs, prevErrs, prevBytes = curMsgs, curErrs, curBytes
 			case item := <-q:
 				var dispatchStart int64
+				publishCtx := ctx
 				if item.traceID != "" {
 					dispatchStart = time.Now().UnixNano()
+					if traceID, ok := traceIDFromHex(item.traceID); ok {
+						publishCtx = WithTraceID(ctx, traceID)
+					}
 				}
-				err := rt.instance.Publish(ctx, item.frame, item.sub)
+				err := rt.instance.Publish(publishCtx, item.frame, item.sub)
 				if err != nil {
 					rt.metrics.sendErrorsTotal.Add(1)
 				} else {
@@ -1918,10 +1922,24 @@ func (e *Engine) GetNodeMetrics(name string) ([]MetricItem, error) {
 		{Key: "cached_msgs", Label: "cached_msgs", Value: qLen},
 	}
 	if extra := rt.instance.ExtraMetrics(); len(extra) > 0 {
+		indexByKey := make(map[string]int, len(items)+len(extra))
+		for idx, item := range items {
+			indexByKey[item.Key] = idx
+		}
 		for _, em := range extra {
 			if em.Key == "cached_msgs_num" {
 				items[5].Value = em.Value
+				continue
 			}
+			if idx, ok := indexByKey[em.Key]; ok {
+				items[idx].Value = em.Value
+				if em.Label != "" {
+					items[idx].Label = em.Label
+				}
+				continue
+			}
+			indexByKey[em.Key] = len(items)
+			items = append(items, em)
 		}
 	}
 	return items, nil

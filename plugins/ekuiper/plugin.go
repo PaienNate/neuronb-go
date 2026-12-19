@@ -3,6 +3,7 @@ package ekuiper
 import (
 	"bytes"
 	"context"
+	cryptorand "crypto/rand"
 	_ "embed"
 	"encoding/json"
 	"errors"
@@ -66,6 +67,8 @@ type instance struct {
 	sendMu sync.Mutex
 	linked atomic.Bool
 	pipes  atomic.Int32
+
+	stats eKuiperStats
 }
 
 func (i *instance) ApplyConfig(params map[string]any) error {
@@ -118,6 +121,7 @@ func (i *instance) Start(ctx context.Context) error {
 				}
 			}
 		case mangos.PipeEventDetached:
+			i.stats.recordDisconnect(i.stats.now())
 			n := i.pipes.Add(-1)
 			if n <= 0 {
 				i.pipes.Store(0)
@@ -172,6 +176,7 @@ func (i *instance) handleInbound(msg []byte) {
 	if len(msg) >= traceHeaderLen && msg[0] == 0x0A && msg[1] == 0xCE {
 		payload = msg[traceHeaderLen:]
 	}
+	i.stats.recordRecv(i.stats.now(), int64(len(payload)))
 	reqs, err := decodeWriteRequests(payload)
 	if err != nil || len(reqs) == 0 || i.hooks.OnWrite == nil {
 		return
@@ -201,7 +206,8 @@ func (i *instance) Stop() error {
 	return nil
 }
 
-func (i *instance) Publish(_ context.Context, frame nb.DataFrame, _ nb.Subscription) error {
+func (i *instance) Publish(ctx context.Context, frame nb.DataFrame, _ nb.Subscription) error {
+	i.stats.recordTransData(i.stats.now())
 	payload, err := encodeEKuiperPayload(frame)
 	if err != nil {
 		return err
@@ -220,8 +226,19 @@ func (i *instance) Publish(_ context.Context, frame nb.DataFrame, _ nb.Subscript
 		return err
 	}
 
+	wire := payload
+	if traceID, ok := nb.TraceIDFromContext(ctx); ok {
+		wire, err = prependTraceHeader(payload, traceID)
+		if err != nil {
+			if i.hooks.OnSentMessage != nil {
+				i.hooks.OnSentMessage(addr, payload, err)
+			}
+			return err
+		}
+	}
+
 	i.sendMu.Lock()
-	err = sock.Send(payload)
+	err = sock.Send(wire)
 	i.sendMu.Unlock()
 	if err != nil {
 		if i.hooks.OnSentMessage != nil {
@@ -229,6 +246,7 @@ func (i *instance) Publish(_ context.Context, frame nb.DataFrame, _ nb.Subscript
 		}
 		return fmt.Errorf("send to eKuiper: %w", err)
 	}
+	i.stats.recordSendBytes(i.stats.now(), int64(len(payload)))
 	if i.hooks.OnSendBytes != nil {
 		i.hooks.OnSendBytes(int64(len(payload)))
 	}
@@ -236,6 +254,22 @@ func (i *instance) Publish(_ context.Context, frame nb.DataFrame, _ nb.Subscript
 		i.hooks.OnSentMessage(addr, payload, nil)
 	}
 	return nil
+}
+
+// prependTraceHeader serializes the Neuron/eKuiper propagation header:
+// magic {0x0A, 0xCE} + 16-byte trace ID + 8-byte span ID (26 bytes total).
+func prependTraceHeader(payload []byte, traceID [16]byte) ([]byte, error) {
+	var spanID [8]byte
+	if _, err := cryptorand.Read(spanID[:]); err != nil {
+		return nil, fmt.Errorf("generate trace span id: %w", err)
+	}
+	wire := make([]byte, traceHeaderLen+len(payload))
+	wire[0] = 0x0A
+	wire[1] = 0xCE
+	copy(wire[2:18], traceID[:])
+	copy(wire[18:26], spanID[:])
+	copy(wire[26:], payload)
+	return wire, nil
 }
 
 func (i *instance) LinkState() nb.LinkState {
@@ -247,11 +281,29 @@ func (i *instance) LinkState() nb.LinkState {
 
 func (i *instance) ExtraMetrics() []nb.MetricItem {
 	i.mu.RLock()
-	defer i.mu.RUnlock()
+	host, port := i.host, i.port
+	i.mu.RUnlock()
+	now := i.stats.now()
 	return []nb.MetricItem{
-		{Key: "listen_addr", Label: "listen_addr", Value: fmt.Sprintf("%s:%d", i.host, i.port)},
+		{Key: "listen_addr", Label: "listen_addr", Value: fmt.Sprintf("%s:%d", host, port)},
 		{Key: "connected_clients", Label: "connected_clients", Value: int(i.pipes.Load())},
 		{Key: "transport", Label: "transport", Value: "nng-pair0"},
+		{Key: "recv_msgs_total", Label: "recv_msgs_total", Value: i.stats.recvMsgsTotal.Load()},
+		{Key: "last_5s_trans_data_msgs", Label: "last_5s_trans_data_msgs", Value: i.stats.transData.Sum(now, 5*time.Second)},
+		{Key: "last_30s_trans_data_msgs", Label: "last_30s_trans_data_msgs", Value: i.stats.transData.Sum(now, 30*time.Second)},
+		{Key: "last_60s_trans_data_msgs", Label: "last_60s_trans_data_msgs", Value: i.stats.transData.Sum(now, 60*time.Second)},
+		{Key: "last_5s_send_bytes", Label: "last_5s_send_bytes", Value: i.stats.sendBytes.Sum(now, 5*time.Second)},
+		{Key: "last_30s_send_bytes", Label: "last_30s_send_bytes", Value: i.stats.sendBytes.Sum(now, 30*time.Second)},
+		{Key: "last_60s_send_bytes", Label: "last_60s_send_bytes", Value: i.stats.sendBytes.Sum(now, 60*time.Second)},
+		{Key: "last_5s_recv_bytes", Label: "last_5s_recv_bytes", Value: i.stats.recvBytes.Sum(now, 5*time.Second)},
+		{Key: "last_30s_recv_bytes", Label: "last_30s_recv_bytes", Value: i.stats.recvBytes.Sum(now, 30*time.Second)},
+		{Key: "last_60s_recv_bytes", Label: "last_60s_recv_bytes", Value: i.stats.recvBytes.Sum(now, 60*time.Second)},
+		{Key: "last_5s_recv_msgs", Label: "last_5s_recv_msgs", Value: i.stats.recvMsgs.Sum(now, 5*time.Second)},
+		{Key: "last_30s_recv_msgs", Label: "last_30s_recv_msgs", Value: i.stats.recvMsgs.Sum(now, 30*time.Second)},
+		{Key: "last_60s_recv_msgs", Label: "last_60s_recv_msgs", Value: i.stats.recvMsgs.Sum(now, 60*time.Second)},
+		{Key: "last_60s_disconnections", Label: "last_60s_disconnections", Value: i.stats.disconnects.Sum(now, 60*time.Second)},
+		{Key: "last_600s_disconnections", Label: "last_600s_disconnections", Value: i.stats.disconnects.Sum(now, 600*time.Second)},
+		{Key: "last_1800s_disconnections", Label: "last_1800s_disconnections", Value: i.stats.disconnects.Sum(now, 1800*time.Second)},
 	}
 }
 
@@ -302,8 +354,9 @@ func encodeEKuiperPayload(frame nb.DataFrame) ([]byte, error) {
 }
 
 type wireTagWrite struct {
-	TagName string          `json:"tag_name"`
-	Value   json.RawMessage `json:"value"`
+	TagName   string          `json:"tag_name"`
+	Value     json.RawMessage `json:"value"`
+	Precision json.RawMessage `json:"precision"`
 }
 
 // decodeWriteRequests decodes eKuiper Neuron sink write payloads: either a
@@ -342,6 +395,7 @@ func decodeWriteRequests(payload []byte) ([]nb.WriteRequest, error) {
 			if err != nil {
 				return nil, err
 			}
+			val = applyPrecision(val, parsePrecision(t.Precision))
 			reqs = append(reqs, nb.WriteRequest{
 				Source: nodeName, Group: groupName, Tag: tagName, Value: val,
 			})
@@ -361,7 +415,37 @@ func decodeWriteRequests(payload []byte) ([]nb.WriteRequest, error) {
 	if err != nil {
 		return nil, err
 	}
+	val = applyPrecision(val, parsePrecision(raw["precision"]))
 	return []nb.WriteRequest{{Source: nodeName, Group: groupName, Tag: tagName, Value: val}}, nil
+}
+
+func parsePrecision(raw json.RawMessage) int {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+		return 0
+	}
+	var precision int
+	if err := json.Unmarshal(trimmed, &precision); err != nil {
+		return 0
+	}
+	return precision
+}
+
+// applyPrecision matches upstream decode_write_req_json/decode_write_tags_req_json:
+// a positive precision forces a numeric value into NEU_JSON_DOUBLE. Non-numeric
+// values are left unchanged instead of producing an invalid double value.
+func applyPrecision(v any, precision int) any {
+	if precision <= 0 {
+		return v
+	}
+	switch n := v.(type) {
+	case int64:
+		return float64(n)
+	case float64:
+		return n
+	default:
+		return v
+	}
 }
 
 func requiredString(raw map[string]json.RawMessage, key string) (string, error) {
