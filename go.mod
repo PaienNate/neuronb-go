@@ -10,6 +10,7 @@ require (
 	github.com/gin-gonic/gin v1.12.0
 	github.com/otfabric/go-sparkplugb v0.16.0
 	github.com/segmentio/kafka-go v0.4.51
+	go.nanomsg.org/mangos/v3 v3.4.2
 	google.golang.org/protobuf v1.36.12
 )
 

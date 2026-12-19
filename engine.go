@@ -103,17 +103,20 @@ type Engine struct {
 	frameSanitizer      FrameSanitizer
 	otel                *otelManager
 
-	plugins             map[string]Plugin
-	sources             map[string]map[string]struct{} // source -> set of groups
-	sourceStates        map[string]sourceState         // source -> live (link, running)
-	sourceProperties     map[string]map[string]any      // source -> device properties (exposed as ${properties} in MQTT V2)
-	sourceWriteHandlers  map[string]WriteHandler        // source -> per-source reverse write handler
+	plugins              map[string]Plugin
+	sources              map[string]map[string]struct{}   // source -> set of groups
+	sourceStates         map[string]sourceState           // source -> live (link, running)
+	sourceProperties     map[string]map[string]any        // source -> device properties (exposed as ${properties} in MQTT V2)
+	sourcePlugins        map[string]string                // source -> southbound plugin/protocol name
+	groupIntervals       map[routeKey]int                 // (source, group) -> interval ms
+	tagMetas             map[routeKey]map[string]TagMeta  // (source, group) -> tag name -> metadata
+	sourceWriteHandlers  map[string]WriteHandler          // source -> per-source reverse write handler
 	writableTagAllowlist map[routeKey]map[string]struct{} // (source, group) -> explicit writable tag allowlist
 	tagWritable          map[tagPolicyKey]bool            // explicit per-tag writable override
 	metaTagWritable      map[tagPolicyKey]bool            // last observed per-tag writability from DataFrame.Metas
 	nodes                map[string]*appRuntime
-	subscriptions map[string]map[routeKey]Subscription // app -> routeKey -> Subscription
-	routes        map[routeKey]map[string]Subscription // routeKey -> app -> Subscription
+	subscriptions        map[string]map[routeKey]Subscription // app -> routeKey -> Subscription
+	routes               map[routeKey]map[string]Subscription // routeKey -> app -> Subscription
 
 	latestMu   sync.RWMutex
 	lastFrames map[routeKey]DataFrame
@@ -200,24 +203,27 @@ func WithTraceHook(fn TraceHook) Option {
 // and starts any previously active northbound apps.
 func New(opts ...Option) (*Engine, error) {
 	e := &Engine{
-		store:               NewMemoryStore(),
-		autoDiscover:        true,
-		queueSize:           1024,
-		policy:              BackpressureDropOldest,
-		offlineQueueFactory: NewMemoryOfflineQueueFactory(),
-		otel:                newOTelManager(nil),
-		plugins:             make(map[string]Plugin),
-		sources:             make(map[string]map[string]struct{}),
-		sourceStates:        make(map[string]sourceState),
+		store:                NewMemoryStore(),
+		autoDiscover:         true,
+		queueSize:            1024,
+		policy:               BackpressureDropOldest,
+		offlineQueueFactory:  NewMemoryOfflineQueueFactory(),
+		otel:                 newOTelManager(nil),
+		plugins:              make(map[string]Plugin),
+		sources:              make(map[string]map[string]struct{}),
+		sourceStates:         make(map[string]sourceState),
 		sourceProperties:     make(map[string]map[string]any),
+		sourcePlugins:        make(map[string]string),
+		groupIntervals:       make(map[routeKey]int),
+		tagMetas:             make(map[routeKey]map[string]TagMeta),
 		sourceWriteHandlers:  make(map[string]WriteHandler),
 		writableTagAllowlist: make(map[routeKey]map[string]struct{}),
 		tagWritable:          make(map[tagPolicyKey]bool),
 		metaTagWritable:      make(map[tagPolicyKey]bool),
 		nodes:                make(map[string]*appRuntime),
-		subscriptions: make(map[string]map[routeKey]Subscription),
-		routes:        make(map[routeKey]map[string]Subscription),
-		lastFrames:    make(map[routeKey]DataFrame),
+		subscriptions:        make(map[string]map[routeKey]Subscription),
+		routes:               make(map[routeKey]map[string]Subscription),
+		lastFrames:           make(map[routeKey]DataFrame),
 	}
 	for _, opt := range opts {
 		opt(e)
@@ -766,6 +772,33 @@ func (s *SourceHandle) Properties() map[string]any {
 	return s.engine.GetSourceProperties(s.name)
 }
 
+// SetPlugin sets the southbound protocol/driver display name for this source
+// (for example "Modbus TCP"). It is exposed by NeuronEX-compatible node listing
+// and used as the rule protocol tag.
+func (s *SourceHandle) SetPlugin(plugin string) *SourceHandle {
+	if s.name != "" {
+		s.engine.SetSourcePlugin(s.name, plugin)
+	}
+	return s
+}
+
+// SetGroupInterval sets the sampling interval (milliseconds) for one group under
+// this source, used by NeuronEX-compatible group listing metadata.
+func (s *SourceHandle) SetGroupInterval(group string, intervalMs int) *SourceHandle {
+	if s.name != "" {
+		s.engine.SetGroupInterval(s.name, group, intervalMs)
+	}
+	return s
+}
+
+// SetTagMeta registers/updates tag metadata for one group under this source.
+func (s *SourceHandle) SetTagMeta(group string, tags ...TagMeta) *SourceHandle {
+	if s.name != "" {
+		s.engine.SetTagMeta(s.name, group, tags...)
+	}
+	return s
+}
+
 // OnWrite binds a per-source reverse-control write handler.
 func (s *SourceHandle) OnWrite(fn WriteHandler) *SourceHandle {
 	if s.name != "" {
@@ -922,6 +955,188 @@ func (e *Engine) GetSourceProperties(source string) map[string]any {
 	return out
 }
 
+// SetSourcePlugin sets the southbound protocol/driver display name for a source
+// (e.g. "Modbus TCP"). Passing an empty plugin clears the override.
+func (e *Engine) SetSourcePlugin(source, plugin string) {
+	source = strings.TrimSpace(source)
+	if source == "" {
+		return
+	}
+	plugin = strings.TrimSpace(plugin)
+	e.mu.Lock()
+	if plugin == "" {
+		delete(e.sourcePlugins, source)
+	} else {
+		e.sourcePlugins[source] = plugin
+	}
+	e.mu.Unlock()
+}
+
+// GetSourcePlugin returns the registered plugin/protocol display name for a source.
+func (e *Engine) GetSourcePlugin(source string) string {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+	return e.sourcePlugins[source]
+}
+
+// SetGroupInterval sets a group's sampling interval in milliseconds. Non-positive
+// values remove the override (consumers fall back to their default interval).
+func (e *Engine) SetGroupInterval(source, group string, intervalMs int) {
+	source = strings.TrimSpace(source)
+	group = strings.TrimSpace(group)
+	if source == "" || group == "" {
+		return
+	}
+	e.mu.Lock()
+	if intervalMs <= 0 {
+		delete(e.groupIntervals, routeKey{source: source, group: group})
+	} else {
+		e.groupIntervals[routeKey{source: source, group: group}] = intervalMs
+	}
+	e.mu.Unlock()
+}
+
+// GetGroupInterval returns the configured sampling interval (ms) for (source, group).
+func (e *Engine) GetGroupInterval(source, group string) (int, bool) {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+	ms, ok := e.groupIntervals[routeKey{source: source, group: group}]
+	return ms, ok
+}
+
+// SetTagMeta registers or updates static metadata for one or more tags under
+// (source, group), keyed by tag name. Missing tag type/attribute defaults are
+// filled with AUTO and READ|SUBSCRIBE respectively.
+func (e *Engine) SetTagMeta(source, group string, tags ...TagMeta) {
+	source = strings.TrimSpace(source)
+	group = strings.TrimSpace(group)
+	if source == "" || group == "" {
+		return
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	rk := routeKey{source: source, group: group}
+	if e.tagMetas[rk] == nil {
+		e.tagMetas[rk] = make(map[string]TagMeta)
+	}
+	for _, tm := range tags {
+		tm.Name = strings.TrimSpace(tm.Name)
+		if tm.Name == "" {
+			continue
+		}
+		if tm.Attribute == 0 {
+			tm.Attribute = int(TagAttrRead | TagAttrSubscribe)
+		}
+		if tm.ResolvedType == 0 {
+			tm.ResolvedType = tm.Type
+		}
+		e.tagMetas[rk][tm.Name] = tm
+	}
+}
+
+// ClearTagMeta removes all registered tags or a single tag when tag is non-empty.
+func (e *Engine) ClearTagMeta(source, group, tag string) {
+	rk := routeKey{source: strings.TrimSpace(source), group: strings.TrimSpace(group)}
+	if rk.source == "" || rk.group == "" {
+		return
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if tag == "" {
+		delete(e.tagMetas, rk)
+		return
+	}
+	if m := e.tagMetas[rk]; m != nil {
+		delete(m, strings.TrimSpace(tag))
+		if len(m) == 0 {
+			delete(e.tagMetas, rk)
+		}
+	}
+}
+
+// ListTagMeta returns registered tag metadata for (source, group), sorted by tag name.
+// When none were registered, it derives tag names and inferred Neuron type codes from
+// the latest DataFrame (values/errors/metas) so NeuronEX compatibility layers still work.
+func (e *Engine) ListTagMeta(source, group string) []TagMeta {
+	rk := routeKey{source: strings.TrimSpace(source), group: strings.TrimSpace(group)}
+	e.mu.RLock()
+	stored := e.tagMetas[rk]
+	out := make([]TagMeta, 0, len(stored))
+	for _, tm := range stored {
+		out = append(out, tm)
+	}
+	e.mu.RUnlock()
+	if len(out) > 0 {
+		sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+		return out
+	}
+
+	// Fallback: infer from latest DataFrame.
+	frame, ok := e.ReadLatest(source, group)
+	if !ok {
+		return []TagMeta{}
+	}
+	seen := make(map[string]TagMeta)
+	for name, v := range frame.Values {
+		tp := InferTagType(v)
+		seen[name] = TagMeta{Name: name, Type: tp, ResolvedType: tp, Attribute: int(TagAttrRead | TagAttrSubscribe)}
+	}
+	for name, code := range frame.Errors {
+		if _, exists := seen[name]; !exists {
+			seen[name] = TagMeta{Name: name, Type: TagTypeAuto, ResolvedType: TagTypeAuto, Attribute: int(TagAttrRead | TagAttrSubscribe), Description: fmt.Sprintf("error:%d", code)}
+		}
+	}
+	for _, tm := range seen {
+		out = append(out, tm)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out
+}
+
+// GetTagMeta returns metadata for one tag if registered or currently observed.
+func (e *Engine) GetTagMeta(source, group, tag string) (TagMeta, bool) {
+	for _, tm := range e.ListTagMeta(source, group) {
+		if tm.Name == tag {
+			return tm, true
+		}
+	}
+	return TagMeta{}, false
+}
+
+// InferTagType maps a Go runtime value to a Neuron tag type code.
+func InferTagType(v any) int {
+	switch v.(type) {
+	case bool:
+		return TagTypeBool
+	case int8:
+		return TagTypeInt8
+	case uint8:
+		return TagTypeUint8
+	case int16:
+		return TagTypeInt16
+	case uint16:
+		return TagTypeUint16
+	case int32:
+		return TagTypeInt32
+	case uint32:
+		return TagTypeUint32
+	case int, int64:
+		return TagTypeInt64
+	case uint, uint64:
+		return TagTypeUint64
+	case float32:
+		return TagTypeFloat
+	case float64:
+		return TagTypeDouble
+	case string:
+		return TagTypeString
+	case []byte:
+		return TagTypeBytes
+	default:
+		return TagTypeAuto
+	}
+}
+
 // RegisterSource registers an upstream source and one or more groups so they appear in the UI subscription dropdowns.
 func (e *Engine) RegisterSource(source string, groups ...string) {
 	source = strings.TrimSpace(source)
@@ -954,10 +1169,21 @@ func (e *Engine) UnregisterSource(source string) {
 	delete(e.sources, source)
 	delete(e.sourceStates, source)
 	delete(e.sourceProperties, source)
+	delete(e.sourcePlugins, source)
 	delete(e.sourceWriteHandlers, source)
 	for rk := range e.writableTagAllowlist {
 		if rk.source == source {
 			delete(e.writableTagAllowlist, rk)
+		}
+	}
+	for rk := range e.groupIntervals {
+		if rk.source == source {
+			delete(e.groupIntervals, rk)
+		}
+	}
+	for rk := range e.tagMetas {
+		if rk.source == source {
+			delete(e.tagMetas, rk)
 		}
 	}
 	for tk := range e.tagWritable {
@@ -978,6 +1204,7 @@ func (e *Engine) ListSources() []SourceMeta {
 	merged := make(map[string]map[string]struct{}, len(e.sources))
 	states := make(map[string]sourceState, len(e.sourceStates))
 	props := make(map[string]map[string]any, len(e.sourceProperties))
+	plugins := make(map[string]string, len(e.sourcePlugins))
 	for src, grps := range e.sources {
 		cp := make(map[string]struct{}, len(grps))
 		for g := range grps {
@@ -986,6 +1213,7 @@ func (e *Engine) ListSources() []SourceMeta {
 		merged[src] = cp
 	}
 	maps.Copy(states, e.sourceStates)
+	maps.Copy(plugins, e.sourcePlugins)
 	for src, p := range e.sourceProperties {
 		if len(p) > 0 {
 			props[src] = cloneAnyMap(p)
@@ -1006,6 +1234,9 @@ func (e *Engine) ListSources() []SourceMeta {
 				if g != "" {
 					merged[sm.Name][g] = struct{}{}
 				}
+			}
+			if plugins[sm.Name] == "" && sm.Plugin != "" {
+				plugins[sm.Name] = sm.Plugin
 			}
 			if _, ok := states[sm.Name]; !ok && (sm.Link != 0 || sm.Running != 0) {
 				states[sm.Name] = sourceState{link: sm.Link, running: sm.Running}
@@ -1038,6 +1269,7 @@ func (e *Engine) ListSources() []SourceMeta {
 		out = append(out, SourceMeta{
 			Name:       src,
 			Groups:     list,
+			Plugin:     plugins[src],
 			Link:       st.link,
 			Running:    st.running,
 			Properties: props[src],

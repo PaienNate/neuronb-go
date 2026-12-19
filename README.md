@@ -211,9 +211,42 @@ parserSrc.PublishFrame(nb.DataFrame{
 | **上位系统** | `OPC UA Server` | `bamchoh/uastack`（零依赖） | 标准地址空间 `ns=1;s={Source}.{Group}.{Tag}`、订阅即暴露、账密认证、Basic256Sha256/ECC、自动自签 PKI、`Write` 反控 |
 | | `WebSocket` | `pineutil/evsocket/v2` | 支持 Client 主动推送（指数退避重连 + wss/mTLS）与 Server 本地监听双模式、下行 JSON 反控 |
 | **大数据/边缘** | `Kafka` | `segmentio/kafka-go` | 压缩、批处理、ACKs、PLAIN / SCRAM-SHA-256 / SCRAM-SHA-512 + TLS |
-| | `eKuiper` | Go `net` | TCP 换行 JSON 流输出，可直接对接官方 LF Edge eKuiper 规则引擎做 SQL 预处理 |
+| | `eKuiper` | `mangos/v3` (NNG pair0) | NNG pair0 JSON 流输出（`node_name`/`group_name`/`values`/`errors`/`metas`），对齐官方 Neuron 插件，支持 eKuiper Neuron sink 反向控制 |
 | **通用/内置** | `Webhook` | Go `net/http` | HTTP POST JSON 推送，支持 Custom Schema 与 Bearer Token |
 | | `Monitor` | `paho.mqtt.golang` | 单例系统监控节点（不可删除/重命名，1:1 对齐 Neuron） |
+
+### 可选 NeuronEX 兼容网关（taosExplorer 一键接入）
+
+`neuroncompat` 包可选注册 NeuronEX 网关风格路由（测试过任意前缀，如 `/neuronex`）：
+
+- `POST /api/login`（`{"name","pass"}` → `{"token","role"}`；鉴权由 `AuthProvider` 接口提供，内置 `StaticAuth`、`CredentialAuth`、`AuthFuncs`）
+- `/api/neuron/*`（node/group/tags/subscribe/subscribes 适配到 `Engine`）
+- `/api/ekuiper/*`（ReverseProxy 到由用户配置的 eKuiper REST 地址，保留原始路径与状态码）
+
+```go
+auth, _ := neuroncompat.NewStaticAuth(neuroncompat.StaticAuthConfig{
+    Username: "admin", Password: os.Getenv("NB_COMPAT_PASS"),
+})
+_, err := neuroncompat.MountGin(r, "/neuronex", engine, neuroncompat.Options{
+    Auth:                     auth,
+    EKuiperAPI:               "http://127.0.0.1:9081",
+    AutoProvisionDefaultApp:  true, // 自动创建并启动名为 DataProcessing 的 eKuiper 应用
+    DefaultAppName:           "DataProcessing",
+    DefaultEKuiperListenHost: "0.0.0.0",
+    DefaultEKuiperListenPort: 7081,
+})
+```
+
+可选地在数据源注册时补充 NeuronEX 元数据：
+
+```go
+src := engine.EmbedSource("dev-1", "g1").
+    SetPlugin("Modbus TCP").
+    SetGroupInterval("g1", 1000).
+    SetTagMeta("g1", nb.TagMeta{Name: "temperature", Type: nb.TagTypeDouble, Attribute: int(nb.TagAttrRead|nb.TagAttrSubscribe)})
+```
+
+A11 demo 已集成该网关，配置说明见 `examples/a11-demo/NEURONEX_COMPAT.md`。
 
 ---
 

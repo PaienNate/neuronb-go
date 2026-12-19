@@ -141,7 +141,7 @@ flowchart LR
 | **对接上位系统** | `OPC UA Server` | — | ✅ | 纯 Go 服务端，地址空间 `ns=1;s={设备}.{组}.{点位}`、账密/证书认证、点位级只读/可写 |
 | | `WebSocket` | ✅ | ✅ | 支持 Client 主动推送与 Server 本地监听双模式、wss/mTLS、JSON 反控 |
 | **大数据与边缘计算** | `Kafka` | ✅ | ❌ | 批量压缩发送、PLAIN / SCRAM-SHA-256 / SCRAM-SHA-512 + TLS |
-| | `eKuiper` | — | ❌ | TCP 换行 JSON 流，直连 LF Edge eKuiper 规则引擎 |
+| | `eKuiper` | — | ❌ | NNG pair0 JSON 流，对齐官方 Neuron 插件，直连 LF Edge eKuiper 规则引擎 |
 | **通用集成与运维** | `Webhook` | ✅ | ❌ | HTTP POST JSON 推送、Bearer Token 与 Custom 模板 |
 | | `Monitor` | — | ❌ | 内置单例：全节点（南/北向）定时心跳 + 7 类控制面配置变更审计事件（自动脱敏密钥） |
 

@@ -651,6 +651,7 @@ func (b *A11Bridge) recordIncoming(sample A11IncomingSample) {
 func (b *A11Bridge) ensureSourceRegistered(tmeta A11TopicMeta, frame nb.DataFrame, nowMs int64) {
 	b.devMu.Lock()
 	st, exists := b.knownDev[frame.Source]
+	metaChanged := false
 	if !exists {
 		st = &discoveredDevState{
 			meta:     tmeta,
@@ -658,21 +659,48 @@ func (b *A11Bridge) ensureSourceRegistered(tmeta A11TopicMeta, frame nb.DataFram
 			lastSeen: nowMs,
 		}
 		b.knownDev[frame.Source] = st
-		b.devMu.Unlock()
-		b.engine.EmbedSource(frame.Source, frame.Group).SetProperties(frame.Properties)
-		return
+		metaChanged = true
+	} else {
+		metaChanged = st.meta != tmeta
+		st.meta = tmeta
+		st.groups[frame.Group] = struct{}{}
+		st.lastSeen = nowMs
 	}
-	metaChanged := st.meta != tmeta
-	st.meta = tmeta
-	st.groups[frame.Group] = struct{}{}
-	st.lastSeen = nowMs
 	b.devMu.Unlock()
 
-	if metaChanged {
-		b.engine.EmbedSource(frame.Source, frame.Group).SetProperties(frame.Properties)
-	} else {
-		b.engine.RegisterSource(frame.Source, frame.Group)
+	handle := b.engine.EmbedSource(frame.Source, frame.Group)
+	if !exists || metaChanged {
+		handle.SetProperties(frame.Properties)
 	}
+	// Expose NeuronEX-compatible metadata to taosExplorer: node plugin/protocol and
+	// per-tag Neuron type codes inferred from the live A11 payload.
+	handle.SetPlugin("A11 MQTT")
+	if tags := inferA11TagMetas(frame); len(tags) > 0 {
+		handle.SetTagMeta(frame.Group, tags...)
+	}
+}
+
+func inferA11TagMetas(frame nb.DataFrame) []nb.TagMeta {
+	if len(frame.Values) == 0 {
+		return nil
+	}
+	names := make([]string, 0, len(frame.Values))
+	for name := range frame.Values {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	out := make([]nb.TagMeta, 0, len(names))
+	for _, name := range names {
+		tp := nb.InferTagType(frame.Values[name])
+		out = append(out, nb.TagMeta{
+			Name:         name,
+			Type:         tp,
+			Attribute:    int(nb.TagAttrRead | nb.TagAttrSubscribe),
+			Description:  "A11 telemetry",
+			ResolvedType: tp,
+		})
+	}
+	return out
 }
 
 func (b *A11Bridge) handleReverseWrite(req nb.WriteRequest) error {

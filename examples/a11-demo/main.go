@@ -8,6 +8,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"os"
 	"os/signal"
 	"syscall"
 	"time"
@@ -15,6 +16,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	nb "github.com/PaienNate/neuronb-go"
+	"github.com/PaienNate/neuronb-go/neuroncompat"
 	"github.com/PaienNate/neuronb-go/plugins/ekuiper"
 	"github.com/PaienNate/neuronb-go/plugins/kafka"
 	"github.com/PaienNate/neuronb-go/plugins/monitor"
@@ -51,6 +53,12 @@ func main() {
 	autoType := flag.Bool("auto-type", true, "Convert numeric/boolean A11 val strings to native float64/int64/bool")
 	simulate := flag.Bool("simulate", true, "Simulate A11 edge gateways publishing v1/+/+/+/data (toggleable live on /source)")
 	authToken := flag.String("auth-token", "", "Optional Bearer/X-Token secret to demonstrate host auth middleware")
+	compatEnabled := flag.Bool("compat-enabled", true, "Mount optional NeuronEX-compatible gateway routes (/api/login, /api/neuron/*, /api/ekuiper/*)")
+	compatPrefix := flag.String("compat-prefix", "/neuronex", "Route prefix for the NeuronEX-compatible gateway")
+	compatUser := flag.String("compat-user", "admin", "Username for the NeuronEX-compatible /api/login endpoint")
+	compatPass := flag.String("compat-pass", os.Getenv("A11_COMPAT_PASS"), "Password for the NeuronEX-compatible /api/login endpoint (or A11_COMPAT_PASS env); empty disables mounting")
+	compatEKuiperAPI := flag.String("compat-ekuiper-api", "http://127.0.0.1:9081", "eKuiper REST API base URL proxied by the NeuronEX-compatible gateway")
+	compatEKuiperPort := flag.Int("compat-ekuiper-port", 7081, "NNG pair0 listen port for the auto-provisioned DataProcessing eKuiper app")
 	flag.Parse()
 
 	// 1. Initialize Northbound Engine with durable zero-CGO Disk WAL offline cache.
@@ -115,6 +123,39 @@ func main() {
 		}))
 	}
 	webui.MountGin(r, "", engine, mountOpts...)
+
+	// 4.5 Optionally mount the NeuronEX-compatible gateway:
+	//   POST <prefix>/api/login
+	//   GET  <prefix>/api/neuron/*   (devices/groups/tags/subscriptions)
+	//   ANY  <prefix>/api/ekuiper/*  (reverse proxy to compat-ekuiper-api)
+	if *compatEnabled {
+		if *compatPass == "" {
+			log.Printf("[A11 Compat] disabled: set -compat-pass or A11_COMPAT_PASS to enable the NeuronEX-compatible gateway")
+		} else {
+			compatAuth, err := neuroncompat.NewStaticAuth(neuroncompat.StaticAuthConfig{
+				Username: *compatUser,
+				Password: *compatPass,
+				Role:     "Administrator",
+			})
+			if err != nil {
+				log.Fatalf("[A11 Compat] invalid auth config: %v", err)
+			}
+			if _, err := neuroncompat.MountGin(r, *compatPrefix, engine, neuroncompat.Options{
+				Auth:                     compatAuth,
+				EKuiperAPI:               *compatEKuiperAPI,
+				EKuiperTimeout:           15 * time.Second,
+				AutoProvisionDefaultApp:  true,
+				DefaultAppName:           "DataProcessing",
+				DefaultEKuiperListenHost: "0.0.0.0",
+				DefaultEKuiperListenPort: *compatEKuiperPort,
+				DefaultGroupIntervalMs:   1000,
+				DefaultProtocol:          "A11 MQTT",
+			}); err != nil {
+				log.Fatalf("[A11 Compat] mount failed: %v", err)
+			}
+			log.Printf("[A11 Compat] NeuronEX-compatible API mounted at http://127.0.0.1%s%s -> eKuiper %s", *addr, *compatPrefix, *compatEKuiperAPI)
+		}
+	}
 
 	// 5. Mount A11 Source MQTT Configuration Page (/source) & management APIs.
 	r.GET("/source", func(c *gin.Context) {

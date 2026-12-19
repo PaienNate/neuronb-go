@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -25,6 +24,9 @@ import (
 	paho "github.com/eclipse/paho.mqtt.golang"
 	"github.com/otfabric/go-sparkplugb/payload"
 	pb "github.com/otfabric/go-sparkplugb/proto"
+	"go.nanomsg.org/mangos/v3"
+	"go.nanomsg.org/mangos/v3/protocol/pair"
+	_ "go.nanomsg.org/mangos/v3/transport/tcp"
 )
 
 type apiClient struct {
@@ -575,18 +577,24 @@ func smokeWebSocket(api *apiClient) {
 	}
 	pass("WebSocket Client Push + Reverse Write", "evsocket/v2 live JSON + write ack")
 
-	// 2. Server Mode
+	// 2. Server Mode (allocate a free port so unrelated local services cannot collide)
+	wsLn, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		fatalf("allocate free WS listen port: %v", err)
+	}
+	wsAddr := wsLn.Addr().String()
+	_ = wsLn.Close()
 	api.mustOK(http.MethodPost, "/api/v1/apps", map[string]any{"name": "smoke-ws-s", "plugin": "WebSocket"})
 	api.mustOK(http.MethodPost, "/api/v1/apps/smoke-ws-s/subscriptions", map[string]any{
 		"source": "Workshop-A", "group": "metrics",
 	})
 	api.mustOK(http.MethodPut, "/api/v1/apps/smoke-ws-s/setting", map[string]any{
-		"params": map[string]any{"mode": 1, "format": 1, "listen-addr": "127.0.0.1:18085", "listen-path": "/ws"},
+		"params": map[string]any{"mode": 1, "format": 1, "listen-addr": wsAddr, "listen-path": "/ws"},
 	})
 	cliSM := socketio.NewSocketInstance()
 	defer cliSM.Shutdown()
 	srvRecv := make(chan string, 4)
-	cws := cliSM.NewClient("ws://127.0.0.1:18085/ws", socketio.ClientOptions{})
+	cws := cliSM.NewClient("ws://"+wsAddr+"/ws", socketio.ClientOptions{})
 	cws.OnTextMessage = func(m string) { srvRecv <- m }
 	if err := cws.Connect(); err != nil {
 		fatalf("connect to WS server mode: %v", err)
@@ -671,7 +679,7 @@ func smokeOPCUAServer(api *apiClient) {
 }
 
 func smokeEKuiperAndWebhook(api *apiClient) {
-	// eKuiper TCP stream
+	// eKuiper NNG pair0 stream (matches official Neuron libplugin-ekuiper)
 	api.mustOK(http.MethodPost, "/api/v1/apps", map[string]any{"name": "smoke-ekuiper", "plugin": "eKuiper"})
 	api.mustOK(http.MethodPost, "/api/v1/apps/smoke-ekuiper/subscriptions", map[string]any{
 		"source": "PowerMeter-01", "group": "realtime",
@@ -679,17 +687,24 @@ func smokeEKuiperAndWebhook(api *apiClient) {
 	api.mustOK(http.MethodPut, "/api/v1/apps/smoke-ekuiper/setting", map[string]any{
 		"params": map[string]any{"host": "127.0.0.1", "port": 20498},
 	})
-	conn, err := net.DialTimeout("tcp", "127.0.0.1:20498", 3*time.Second)
+	cli, err := pair.NewSocket()
 	if err != nil {
-		fatalf("connect eKuiper TCP: %v", err)
+		fatalf("new eKuiper NNG pair socket: %v", err)
 	}
-	defer conn.Close()
-	_ = conn.SetReadDeadline(time.Now().Add(6 * time.Second))
-	line, err := bufio.NewReader(conn).ReadString('\n')
-	if err != nil || !strings.Contains(line, `"voltage"`) {
-		fatalf("eKuiper stream read failed: err=%v line=%q", err, line)
+	defer cli.Close()
+	_ = cli.SetOption(mangos.OptionRecvDeadline, 6*time.Second)
+	if err := cli.Dial("tcp://127.0.0.1:20498"); err != nil {
+		fatalf("dial eKuiper NNG pair listener: %v", err)
 	}
-	pass("eKuiper TCP JSON Stream", "tcp://127.0.0.1:20498 received voltage frame")
+	msg, err := cli.Recv()
+	if err != nil || !strings.Contains(string(msg), `"voltage"`) || !strings.Contains(string(msg), `"node_name"`) || !strings.Contains(string(msg), `"group_name"`) {
+		fatalf("eKuiper NNG pair stream read failed: err=%v msg=%q", err, msg)
+	}
+	// Reverse control: eKuiper Neuron sink -> plugin OnWrite.
+	if err := cli.Send([]byte(`{"node_name":"PowerMeter-01","group_name":"realtime","tag_name":"setpoint","value":42}`)); err != nil {
+		fatalf("eKuiper NNG pair reverse write send failed: %v", err)
+	}
+	pass("eKuiper NNG Pair0 JSON Stream", "tcp://127.0.0.1:20498 received voltage frame + reverse write")
 
 	// Webhook live receiver (demo-webhook targets :7000 by default, point it to isolated :17000)
 	api.mustOK(http.MethodPut, "/api/v1/apps/demo-webhook/setting", map[string]any{

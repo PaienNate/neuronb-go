@@ -11,6 +11,7 @@ import (
 
 	nb "github.com/PaienNate/neuronb-go"
 	"github.com/PaienNate/neuronb-go/api"
+	"github.com/PaienNate/neuronb-go/neuroncompat"
 )
 
 //go:embed all:dist
@@ -74,4 +75,11 @@ func MountGin(r *gin.Engine, prefix string, engine *nb.Engine, opts ...MountOpti
 	}
 
 	return hAPI
+}
+
+// MountNeuronEXCompat optionally mounts the NeuronEX-compatible gateway routes
+// (POST /api/login, /api/neuron/*, /api/ekuiper/*) under prefix on r.
+// It returns an error when auth/eKuiper configuration is invalid.
+func MountNeuronEXCompat(r *gin.Engine, prefix string, engine *nb.Engine, opts neuroncompat.Options) (*neuroncompat.Gateway, error) {
+	return neuroncompat.MountGin(r, prefix, engine, opts)
 }

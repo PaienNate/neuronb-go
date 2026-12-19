@@ -39,6 +39,46 @@ const (
 	TagAttrReadWrite TagAttribute = TagAttrRead | TagAttrWrite
 )
 
+// Neuron tag type codes (neu_json_type / include/neuron/tag.h) exposed for
+// Neuron/NeuronEX-compatible metadata registration.
+const (
+	TagTypeAuto   = 0
+	TagTypeInt8   = 1
+	TagTypeUint8  = 2
+	TagTypeInt16  = 3
+	TagTypeUint16 = 4
+	TagTypeInt32  = 5
+	TagTypeUint32 = 6
+	TagTypeInt64  = 7
+	TagTypeUint64 = 8
+	TagTypeFloat  = 9
+	TagTypeDouble = 10
+	TagTypeBit    = 11
+	TagTypeBool   = 12
+	TagTypeString = 13
+	TagTypeBytes  = 14
+	TagTypeError  = 15
+	TagTypeWord   = 16
+	TagTypeDword  = 17
+	TagTypeLword  = 18
+)
+
+// TagMeta describes one tag's static metadata for Neuron/NeuronEX-compatible
+// management APIs. It is optional; hosts that do not register metadata can
+// still rely on runtime DataFrame values and type inference.
+type TagMeta struct {
+	Name         string  `json:"name"`
+	Type         int     `json:"type"`
+	Attribute    int     `json:"attribute"`
+	Address      string  `json:"address,omitempty"`
+	Description  string  `json:"description,omitempty"`
+	Unit         string  `json:"unit,omitempty"`
+	Precision    int     `json:"precision,omitempty"`
+	Decimal      float64 `json:"decimal,omitempty"`
+	Bias         float64 `json:"bias,omitempty"`
+	ResolvedType int     `json:"resolved_type,omitempty"`
+}
+
 // ParseTagWritableMeta extracts an optional per-tag writability hint from DataFrame.Metas[tag].
 // Supported keys:
 //   - "writable": bool
@@ -142,6 +182,7 @@ type DataFrame struct {
 type SourceMeta struct {
 	Name       string         `json:"name"`
 	Groups     []string       `json:"groups"`
+	Plugin     string         `json:"plugin,omitempty"`
 	Link       LinkState      `json:"link,omitempty"`
 	Running    RunningState   `json:"running,omitempty"`
 	Properties map[string]any `json:"properties,omitempty"`
